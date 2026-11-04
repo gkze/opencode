@@ -100,7 +100,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 500;
   color: var(--text-strong, var(--v2-text-text-base));
 }
@@ -291,7 +291,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 500;
   color: var(--text-strong, var(--v2-text-text-base));
 }
@@ -308,7 +308,7 @@
   font-family: var(--v2-font-family-sans);
   font-style: normal;
   font-weight: 440;
-  font-size: 11px;
+  font-size: var(--font-size-2x-small);
   line-height: var(--line-height-tight);
   letter-spacing: 0.05px;
   text-transform: uppercase;
@@ -426,7 +426,7 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--font-size-2x-small);
   font-weight: 530;
   line-height: 1;
   letter-spacing: -0.04px;
@@ -448,7 +448,7 @@
 
 [data-component="session-review-v2"] [data-slot="session-review-v2-file-name"] {
   flex: none;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 530;
   line-height: var(--line-height-compact);
   letter-spacing: -0.04px;
@@ -459,7 +459,7 @@
 
 [data-component="session-review-v2"] [data-slot="session-review-v2-file-path"] {
   flex: none;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 440;
   line-height: var(--line-height-compact);
   letter-spacing: -0.04px;
@@ -521,7 +521,7 @@
 
 [data-slot="session-review-v2-empty-no-git-title"] {
   flex: none;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 530;
   line-height: var(--line-height-compact);
   letter-spacing: -0.04px;
@@ -532,7 +532,7 @@
   flex: none;
   margin: 0 0 4px;
   max-width: 360px;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 440;
   line-height: 20px;
   text-align: center;
@@ -560,7 +560,7 @@
 
 [data-slot="session-review-v2-empty-changes-title"] {
   flex: none;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 530;
   line-height: 13px;
   letter-spacing: -0.04px;
@@ -571,7 +571,7 @@
   flex: none;
   height: 20px;
   max-width: 282px;
-  font-size: 13px;
+  font-size: var(--font-size-small);
   font-weight: 440;
   line-height: var(--line-height-base);
   text-align: center;
