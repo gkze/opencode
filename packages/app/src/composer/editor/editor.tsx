@@ -42,6 +42,7 @@ import type { ComposerEditorModel, ComposerSelectControl } from "./interaction"
 import { isAttachment, promptLength } from "../prompt-parts"
 import {
   activeSuggestionOptionID,
+  composerMentionPart,
   editComposerList,
   editorMatchesPrompt,
   getCursorPosition,
@@ -406,7 +407,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
               onContextMenu={(event) => {
                 const target = event.target instanceof Element ? event.target : undefined
                 const mention = target?.closest<HTMLElement>('[data-mention="session"]')
-                const part = mention ? mentionParts.get(mention) : undefined
+                const part = mention ? composerMentionPart(mention) : undefined
                 const menu = markdown?.sessionMenu
 
                 if (part?.type !== "session" || !menu) return
