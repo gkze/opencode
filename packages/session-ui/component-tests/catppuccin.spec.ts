@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url"
-import { expect, story } from "../../stories/playwright/story"
+import { expect, test } from "../../lab/playwright/test"
 
 const fixture = `/@fs/${fileURLToPath(new URL("./catppuccin.fixture.tsx", import.meta.url)).replaceAll("\\", "/")}`
 
@@ -37,7 +37,7 @@ const flavors = [
 // Migrated from packages/ui/src/catppuccin-markdown.test.ts in the fork.
 // Exercise production Markdown, highlighting and theme application in Chromium.
 for (const flavor of flavors) {
-  story(`${flavor.name} preserves readable Markdown and the canonical syntax palette`, async ({ mount, page }) => {
+  test(`${flavor.name} preserves readable Markdown and the canonical syntax palette`, async ({ mount, page }) => {
     const storyRoot = await mount("components-markdown--complete-response", {
       globals: { theme: flavor.mode === "light" ? "dark" : "light" },
     })
