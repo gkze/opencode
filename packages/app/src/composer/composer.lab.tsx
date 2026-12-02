@@ -440,7 +440,7 @@ export const MultilineDraft = { args: { prompt: text("Review the implementation\
 
 export const ListDraft = {
   render: () => (
-    <ComposerStory
+    <ComposerLab
       prompt={text("Plan the change:\n- Read the timeline code\n- Add focused tests\n1. Build the app\n2. Ship it")}
     />
   ),
