@@ -617,7 +617,7 @@ test("links URLs in user messages without swallowing punctuation or mentions", a
   )
 })
 
-story("renders simple Markdown in user messages", async ({ mount }) => {
+test("renders simple Markdown in user messages", async ({ mount }) => {
   const timeline = await mount("current-session-timeline-rows--conversation", { args: { scenario: "markdown" } })
   const message = timeline.locator('[data-slot="user-message-text"]')
   await expect(message.locator("strong")).toHaveText("review")
