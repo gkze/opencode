@@ -161,17 +161,21 @@ export const BUNDLED_THEME_SWATCHES = {
     dark: { sidebar: "#39393a", stage: "#404041", surface: "#464647", primary: "#33b1ff", accent: "#ff8389" },
     light: { sidebar: "#e4e4e4", stage: "#f4f4f4", surface: "#dcdcdc", primary: "#0072c3", accent: "#da1e28" },
   },
-  catppuccin: {
-    dark: { sidebar: "#1e1e2e", stage: "#2a2a3b", surface: "#333445", primary: "#b4befe", accent: "#f38ba8" },
-    light: { sidebar: "#dfe1e6", stage: "#eff1f5", surface: "#d7d9de", primary: "#697cf1", accent: "#d20f39" },
+  "catppuccin-latte": {
+    dark: { sidebar: "#eff1f5", stage: "#ccd0da", surface: "#bcc0cc", primary: "#1d65f4", accent: "#b44499" },
+    light: { sidebar: "#e6e9ef", stage: "#eff1f5", surface: "#dce0e8", primary: "#1e66f5", accent: "#ce5cb1" },
   },
   "catppuccin-frappe": {
-    dark: { sidebar: "#303446", stage: "#383c4e", surface: "#3e4255", primary: "#8caaee", accent: "#f4b8e4" },
-    light: { sidebar: "#dfe1e6", stage: "#eff1f5", surface: "#d7d9de", primary: "#697cf1", accent: "#d20f39" },
+    dark: { sidebar: "#303446", stage: "#414559", surface: "#51576d", primary: "#8caaee", accent: "#f4b8e4" },
+    light: { sidebar: "#e6e9ef", stage: "#eff1f5", surface: "#dce0e8", primary: "#1e66f5", accent: "#ce5cb1" },
   },
   "catppuccin-macchiato": {
-    dark: { sidebar: "#24273a", stage: "#2e3145", surface: "#363a4e", primary: "#8aadf4", accent: "#f5bde6" },
-    light: { sidebar: "#dfe1e6", stage: "#eff1f5", surface: "#d7d9de", primary: "#697cf1", accent: "#d20f39" },
+    dark: { sidebar: "#24273a", stage: "#363a4f", surface: "#494d64", primary: "#8aadf4", accent: "#f5bde6" },
+    light: { sidebar: "#e6e9ef", stage: "#eff1f5", surface: "#dce0e8", primary: "#1e66f5", accent: "#ce5cb1" },
+  },
+  "catppuccin-mocha": {
+    dark: { sidebar: "#1e1e2e", stage: "#313244", surface: "#45475a", primary: "#89b4fa", accent: "#f5c2e7" },
+    light: { sidebar: "#e6e9ef", stage: "#eff1f5", surface: "#dce0e8", primary: "#1e66f5", accent: "#ce5cb1" },
   },
   cobalt2: {
     dark: { sidebar: "#193549", stage: "#223e52", surface: "#29455a", primary: "#268af4", accent: "#2affdf" },
