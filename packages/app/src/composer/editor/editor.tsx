@@ -39,7 +39,7 @@ import { typeLabel } from "@opencode/session-ui/message-file"
 import { getFilename } from "@opencode/util/path"
 import type { ComposerAttachment, ComposerComment, ComposerOption, ComposerSuggestion } from "../types"
 import type { ComposerEditorModel, ComposerSelectControl } from "./interaction"
-import { isAttachment, promptLength } from "../prompt-parts"
+import { isAttachment } from "../prompt-parts"
 import {
   activeSuggestionOptionID,
   composerMentionPart,
