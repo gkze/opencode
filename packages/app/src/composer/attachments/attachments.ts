@@ -57,7 +57,7 @@ export function createComposerAttachments(
 
     if (!editor) return
 
-    return { prompt, cursor: prompt.cursor() ?? getCursorPosition(editor) }
+    return { prompt, cursor: prompt.cursor() ?? getCursorPosition(editor) ?? 0 }
   }
 
   // A composer without a draft scope owns its uploads itself.
