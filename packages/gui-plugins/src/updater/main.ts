@@ -13,9 +13,11 @@ const setup: Plugin.MainSetup = async (ctx) => {
   const builtin = builtinMainContext(ctx)
   const build = ctx.app
   const lifecycle = builtin.lifecycle
-  // electron-updater reads its feed from app-update.yml. Distro packages that update the app themselves (such as the
-  // AUR's opencode-desktop-bin) delete it, and every check would then fail.
-  const enabled = build.packaged && existsSync(join(process.resourcesPath, "app-update.yml"))
+  // Fork builds update from the fork's GitHub releases and ship without app-update.yml on purpose, so the file only
+  // decides whether electron-updater has a feed for everything else. Distro packages that update the app themselves
+  // (such as the AUR's opencode-desktop-bin) delete it, and every check would then fail.
+  const fork = import.meta.env.OPENCODE_FORK === true
+  const enabled = build.packaged && (fork || existsSync(join(process.resourcesPath, "app-update.yml")))
   // Holds no resources, so it needs no cleanup.
   const context = logContext(ctx.log.write)
   const runPromise = Effect.runPromiseWith(context)
@@ -49,7 +51,7 @@ const setup: Plugin.MainSetup = async (ctx) => {
   // the fork's GitHub releases, never from upstream.
   const platform = !enabled
     ? undefined
-    : import.meta.env.OPENCODE_FORK === true
+    : fork
       ? await import("./fork-platform").then((module) => runPromise(module.make()))
       : await import("./platform").then((module) =>
           runPromise(
