@@ -377,7 +377,7 @@ export const TABS_KNOBS: Knob[] = [
     label: "Title font size",
     scale: "font",
     ships: "13px",
-    source: "tab-nav.tsx `tab-link` `text-[13px]`",
+    source: "tab-nav.tsx `tab-link` `text-[length:var(--font-size-small)]`",
     selectors: TITLE,
     declare: (v) => ({ "font-size": v }),
   },
