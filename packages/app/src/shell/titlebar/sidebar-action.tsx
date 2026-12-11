@@ -20,7 +20,7 @@ export function SidebarAction(props: {
       data-titlebar-tab-action
       data-action={props.action}
       data-state={props.pressed || props.current ? "pressed" : undefined}
-      class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
+      class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[length:var(--font-size-small)] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
       aria-label={props.label}
       aria-pressed={props.pressed}
       aria-current={props.current ? "page" : undefined}
