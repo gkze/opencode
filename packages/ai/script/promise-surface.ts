@@ -82,7 +82,7 @@ const PRIMITIVE_FLAGS =
 const isEffectPackage = (fileName: string) => /(?:^|[\\/])node_modules[\\/]effect[\\/]/.test(fileName)
 
 const isBuiltinLib = (fileName: string) =>
-  /(?:^|[\\/])node_modules[\\/](?:typescript[\\/]lib|@types[\\/](?:bun|node)|bun-types)[\\/]/.test(fileName)
+  /(?:^|[\\/])node_modules[\\/](?:(?:typescript|@typescript[\\/]old)[\\/]lib|@types[\\/](?:bun|node)|bun-types)[\\/]/.test(fileName)
 
 const toPosix = (value: string) => value.split(path.sep).join("/")
 
