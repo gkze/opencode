@@ -1,15 +1,20 @@
-name: Carry (Shadow Trial)
+name: Carry
 
 on:
+  schedule:
+    - cron: "0 10 * * *"
   push:
     branches: [carry/control]
+    paths:
+      - .carry/**
+      - .github/workflows/carry.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: carry-shadow
+  group: carry
   cancel-in-progress: false
 
 jobs:
@@ -26,7 +31,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up Node and Python setuptools for native postinstall
+      - name: Set up Node for native postinstall
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
@@ -43,7 +48,7 @@ jobs:
 
       - name: Refresh the stack
         id: refresh
-        uses: gkze/carry@9bf122ddd971ffb648001430c7d6b382209ae03b # v0.3.1
+        uses: gkze/carry@8f11e80d06a2af5263e9d467a8473cd1f01888ec # v0.4.0
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
@@ -64,6 +69,9 @@ jobs:
     needs: refresh
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
     steps:
       - name: Check out the control branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,10 +85,17 @@ jobs:
           name: carry-run
           path: ${{ runner.temp }}/carry-run
 
-      - name: Publish the shadow stack
-        uses: gkze/carry@9bf122ddd971ffb648001430c7d6b382209ae03b # v0.3.1
+      - name: Publish the stack
+        id: promote
+        uses: gkze/carry@8f11e80d06a2af5263e9d467a8473cd1f01888ec # v0.4.0
         with:
           command: promote
           manifest: ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/manifest.json
           transfer: ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/transfer.git
           token: ${{ secrets.FORK_PUSH_TOKEN }}
+
+      - name: Trigger fork release
+        if: steps.promote.outputs.promotion == 'Promoted'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run fork-release.yml --ref gkze/patches
