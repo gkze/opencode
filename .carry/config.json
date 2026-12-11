@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "upstream": {
+    "url": "https://github.com/anomalyco/opencode.git",
+    "branch": "dev"
+  },
+  "fork": {
+    "remote": "origin",
+    "branch": "carry/published"
+  },
+  "regenerate": [
+    {
+      "paths": [
+        "bun.lock"
+      ],
+      "command": [
+        "bun",
+        "install"
+      ]
+    }
+  ],
+  "patches": [
+    {
+      "id": "catppuccin-themes",
+      "branch": "carry/patches/catppuccin-themes",
+      "description": "feat(themes): add canonical Catppuccin themes for UI, TUI, terminal, and session-ui",
+      "verify": [
+        [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ],
+        [
+          "bun",
+          "run",
+          "--cwd",
+          "packages/ui",
+          "test"
+        ],
+        [
+          "bun",
+          "run",
+          "--cwd",
+          "packages/session-ui",
+          "test"
+        ]
+      ]
+    },
+    {
+      "id": "nix-direnv",
+      "branch": "carry/patches/nix-direnv",
+      "description": "chore(nix): load development shell with direnv"
+    },
+    {
+      "id": "hoisted-linker",
+      "branch": "carry/patches/hoisted-linker",
+      "description": "fix(build): install with the hoisted linker"
+    },
+    {
+      "id": "app-typography",
+      "branch": "carry/patches/app-typography",
+      "description": "feat(app): make text size and line height configurable",
+      "requires": [
+        "catppuccin-themes"
+      ],
+      "verify": [
+        [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ],
+        [
+          "bun",
+          "run",
+          "--cwd",
+          "packages/app",
+          "test:unit"
+        ]
+      ]
+    },
+    {
+      "id": "composer-markdown",
+      "branch": "carry/patches/composer-markdown",
+      "description": "feat(app): render simple markdown in the composer and user messages",
+      "requires": [
+        "app-typography"
+      ],
+      "verify": [
+        [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ],
+        [
+          "bun",
+          "run",
+          "--cwd",
+          "packages/app",
+          "test:unit"
+        ]
+      ]
+    },
+    {
+      "id": "fork-release-desktop",
+      "branch": "carry/patches/fork-release-desktop",
+      "description": "feat(release): publish fork distributions, desktop updater, and fork CI",
+      "requires": [
+        "hoisted-linker"
+      ],
+      "verify": [
+        [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ],
+        [
+          "bun",
+          "run",
+          "--cwd",
+          "packages/desktop",
+          "test",
+          "electron-builder.fork.test.ts",
+          "script/verify-fork.test.ts"
+        ]
+      ]
+    }
+  ],
+  "verify": [
+    [
+      "bun",
+      "install",
+      "--frozen-lockfile"
+    ],
+    [
+      "bun",
+      "run",
+      "--cwd",
+      "packages/ui",
+      "test"
+    ],
+    [
+      "bun",
+      "run",
+      "--cwd",
+      "packages/session-ui",
+      "test"
+    ],
+    [
+      "bun",
+      "run",
+      "--cwd",
+      "packages/app",
+      "test:unit"
+    ]
+  ]
+}
