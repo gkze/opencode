@@ -2,13 +2,39 @@
   var key = "opencode-theme-id"
   var themeId = localStorage.getItem(key) || "oc-2"
 
-  var scheme = localStorage.getItem("opencode-color-scheme") || "system"
-  var isDark = scheme === "dark" || (scheme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
-  var mode = isDark ? "dark" : "light"
+  var rawScheme = localStorage.getItem("opencode-color-scheme")
+  var scheme = rawScheme === "light" || rawScheme === "dark" || rawScheme === "system" ? rawScheme : "system"
+  if (rawScheme !== null && rawScheme !== scheme) localStorage.setItem("opencode-color-scheme", scheme)
+  var systemMode = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  var appearance = scheme === "system" ? systemMode : scheme
+  if (themeId === "catppuccin") {
+    themeId = appearance === "light" ? "catppuccin-latte" : "catppuccin-mocha"
+    localStorage.setItem(key, themeId)
+    localStorage.removeItem("opencode-theme-css-light")
+    localStorage.removeItem("opencode-theme-css-dark")
+  }
+  // BEGIN GENERATED CATPPUCCIN
+  var catppuccin = {
+    revision: "e203e6bc2535fdc88bb9cae738eabf86390d2deb9d2c56bf101b8c47ed3a1858",
+    themes: {
+      "catppuccin-latte": { mode: "light", background: "#eff1f5" },
+      "catppuccin-frappe": { mode: "dark", background: "#303446" },
+      "catppuccin-macchiato": { mode: "dark", background: "#24273a" },
+      "catppuccin-mocha": { mode: "dark", background: "#1e1e2e" },
+    },
+  }
+  // END GENERATED CATPPUCCIN
+  var forced = catppuccin.themes[themeId]
+  var mode = forced ? forced.mode : appearance
+  var isDark = mode === "dark"
+  if (forced && localStorage.getItem("opencode-catppuccin-revision") !== catppuccin.revision) {
+    localStorage.removeItem("opencode-theme-css-light")
+    localStorage.removeItem("opencode-theme-css-dark")
+  }
 
   // A custom theme's cached background, so the page keeps its colour until the bundle applies the theme.
-  var cachedBg = themeId === "oc-2" ? null : localStorage.getItem("opencode-theme-bg-" + mode)
-  var bg = cachedBg || (isDark ? "#080808" : "#fafafa")
+  var cachedBg = themeId === "oc-2" || forced ? null : localStorage.getItem("opencode-theme-bg-" + mode)
+  var bg = forced ? forced.background : cachedBg || (isDark ? "#080808" : "#fafafa")
 
   document.documentElement.dataset.theme = themeId
   document.documentElement.dataset.colorScheme = mode
