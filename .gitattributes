@@ -26,3 +26,4 @@ packages/cli-rs/crates/ui/src/keymap/generated.rs linguist-generated
 packages/cli-rs/crates/ui/src/theme/generated/** linguist-generated
 packages/cli-rs/crates/util/fixtures/time.tsv linguist-generated
 packages/core/test/fixtures/pdf/*.pdf binary
+.github/workflows/*.lock.yml linguist-generated=true
