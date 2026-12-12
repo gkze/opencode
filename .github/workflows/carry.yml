@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     outputs:
+      candidate: ${{ steps.refresh.outputs.candidate }}
       run: ${{ steps.refresh.outputs.run }}
     steps:
       - name: Check out the control branch
@@ -70,9 +71,8 @@ jobs:
     needs: refresh
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: write
+    outputs:
+      promotion: ${{ steps.promote.outputs.promotion }}
     steps:
       - name: Check out the control branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,8 +95,12 @@ jobs:
           transfer: ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/transfer.git
           token: ${{ secrets.FORK_PUSH_TOKEN }}
 
-      - name: Trigger fork release
-        if: steps.promote.outputs.promotion == 'Promoted'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run fork-release.yml --ref gkze/patches
+  release:
+    if: github.repository == 'gkze/opencode' && needs.promote.outputs.promotion == 'Promoted'
+    needs: [refresh, promote]
+    uses: ./.github/workflows/fork-release.yml
+    with:
+      source_ref: ${{ needs.refresh.outputs.candidate }}
+      nightly: true
+    secrets:
+      FORK_PUSH_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
