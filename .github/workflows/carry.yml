@@ -96,7 +96,10 @@ jobs:
           token: ${{ secrets.FORK_PUSH_TOKEN }}
 
   release:
-    if: github.repository == 'gkze/opencode' && needs.promote.outputs.promotion == 'Promoted'
+    if: >-
+      github.repository == 'gkze/opencode' &&
+      (needs.promote.outputs.promotion == 'Promoted' ||
+       (github.event_name == 'workflow_dispatch' && needs.promote.outputs.promotion == 'AlreadyPromoted'))
     needs: [refresh, promote]
     permissions:
       actions: read
@@ -106,5 +109,4 @@ jobs:
     with:
       source_ref: ${{ needs.refresh.outputs.candidate }}
       nightly: true
-    secrets:
-      FORK_PUSH_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
+      carry_run: ${{ needs.refresh.outputs.run }}
