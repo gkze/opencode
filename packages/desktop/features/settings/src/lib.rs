@@ -541,7 +541,8 @@ fn theme_id(id: &str) -> String {
     if trimmed.is_empty() || trimmed == opencode_ui::themes::CONTRAST {
         return opencode_ui::themes::DEFAULT.to_owned();
     }
-    if opencode_ui::themes::all().iter().any(|t| t.id == trimmed) || is_valid_theme_id(trimmed) {
+    // `catppuccin` is a saved alias that resolves to Latte or Mocha by appearance.
+    if trimmed == "catppuccin" || opencode_ui::themes::all().iter().any(|t| t.id == trimmed) || is_valid_theme_id(trimmed) {
         return trimmed.to_owned();
     }
     opencode_ui::themes::DEFAULT.to_owned()
@@ -737,4 +738,3 @@ pub fn poll(host: &mut dyn SettingsHost, now: f64, tx: &mut Tx) -> bool {
     changed |= pages::projects::poll(host);
     changed
 }
-
