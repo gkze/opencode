@@ -1,8 +1,8 @@
 {
   "version": 1,
   "upstream": {
-    "url": "https://github.com/anomalyco/opencode.git",
-    "branch": "dev"
+    "url": "https://github.com/gkze/opencode.git",
+    "branch": "carry/upstream-electron"
   },
   "fork": {
     "remote": "origin",
