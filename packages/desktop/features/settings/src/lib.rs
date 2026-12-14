@@ -552,7 +552,7 @@ fn theme_id(id: &str) -> String {
     }
     // Check syntax before calling `themes::all()` so persisted valid ids do not parse the bundled
     // themes catalog on startup (while still accepting any already-registered id outside that rule).
-    if is_valid_theme_id(trimmed) || opencode_ui::themes::all().iter().any(|t| t.id == trimmed) {
+    if trimmed == "catppuccin" || is_valid_theme_id(trimmed) || opencode_ui::themes::all().iter().any(|t| t.id == trimmed) {
         return trimmed.to_owned();
     }
     opencode_ui::themes::DEFAULT.to_owned()
@@ -748,4 +748,3 @@ pub fn poll(host: &mut dyn SettingsHost, now: f64, tx: &mut Tx) -> bool {
     changed |= pages::projects::poll(host);
     changed
 }
-

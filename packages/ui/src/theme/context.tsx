@@ -4,9 +4,10 @@ import { createMemo, createSignal, onCleanup, onMount, untrack } from "solid-js"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { createSimpleContext } from "../context/helper"
 import oc2ThemeJson from "./themes/oc-2.json"
-import { resolveThemeVariant, themeToCss } from "./resolve"
-import { resolveThemeVariantV2, themeV2ToCss } from "./v2/resolve"
+import { compareThemeIds, themeAppearanceMode } from "./appearance"
+import { themeCacheCss, themeVariantCss } from "./theme-css"
 import type { DesktopTheme } from "./types"
+import { resolveThemeVariantV2 } from "./v2/resolve"
 import {
   createThemeState,
   DEFAULT_THEME_ID,
@@ -62,7 +63,7 @@ function themeIDs() {
   if (ids) return ids
   ids = Object.keys(getFiles())
     .map((path) => path.slice("./themes/".length, -".json".length))
-    .sort()
+    .sort(compareThemeIds)
 
   return ids
 }
@@ -82,8 +83,9 @@ const names = new Map(
     aura: "Aura",
     ayu: "Ayu",
     carbonfox: "Carbonfox",
-    catppuccin: "Catppuccin",
-    "catppuccin-frappe": "Catppuccin Frappe",
+    "catppuccin-latte": "Catppuccin Latte",
+    "catppuccin-mocha": "Catppuccin Mocha",
+    "catppuccin-frappe": "Catppuccin Frappé",
     "catppuccin-macchiato": "Catppuccin Macchiato",
     cobalt2: "Cobalt2",
     cursor: "Cursor",
@@ -189,7 +191,7 @@ const themeCssCache = new WeakMap<DesktopTheme, Partial<Record<ResolvedMode, str
 
 const themeRootBgCache = new WeakMap<DesktopTheme, Partial<Record<ResolvedMode, string>>>()
 
-function getThemeCss(theme: DesktopTheme, mode: ResolvedMode) {
+function getThemeCss(theme: DesktopTheme, themeId: string, mode: ResolvedMode) {
   const cachedCss = themeCssCache.get(theme)?.[mode]
   const cachedBg = themeRootBgCache.get(theme)?.[mode]
 
@@ -197,17 +199,17 @@ function getThemeCss(theme: DesktopTheme, mode: ResolvedMode) {
 
   const isDark = mode === "dark"
   const variant = isDark ? theme.dark : theme.light
-  const tokens = resolveThemeVariant(variant, isDark)
+  const css = themeVariantCss(variant, isDark)
   const v2Tokens = resolveThemeVariantV2(variant, isDark)
-  const css = themeToCss(tokens)
-  const v2 = themeV2ToCss(v2Tokens)
-  const rootBg = resolveRootHex(v2Tokens, "v2-background-bg-deep", isDark ? "#080808" : "#fafafa")
+
+  const rootBg = themeAppearanceMode(themeId)
+    ? resolveRootHex(v2Tokens, "v2-background-bg-base", isDark ? "#080808" : "#fafafa")
+    : resolveRootHex(v2Tokens, "v2-background-bg-deep", isDark ? "#080808" : "#fafafa")
 
   const fullCss = `:root {
   color-scheme: ${mode};
   --text-mix-blend-mode: ${isDark ? "plus-lighter" : "multiply"};
   ${css}
-  ${v2}
 }`
 
   const cssEntry = themeCssCache.get(theme) ?? {}
@@ -251,7 +253,7 @@ function suppressThemeTransitions() {
 }
 
 function applyThemeCss(theme: DesktopTheme, themeId: string, mode: ResolvedMode) {
-  const { fullCss, rootBg } = getThemeCss(theme, mode)
+  const { fullCss, rootBg } = getThemeCss(theme, themeId, mode)
   const prevTheme = document.documentElement.dataset.theme
   const prevMode = document.documentElement.dataset.colorScheme
 
@@ -271,16 +273,13 @@ function applyThemeCss(theme: DesktopTheme, themeId: string, mode: ResolvedMode)
 }
 
 // The preload script restores these on the next start, before the bundle runs.
-function cacheThemeVariants(theme: DesktopTheme) {
-  for (const mode of ["light", "dark"] as const) {
-    const isDark = mode === "dark"
-    const variant = isDark ? theme.dark : theme.light
-    const tokens = resolveThemeVariant(variant, isDark)
-    const css = themeToCss(tokens)
-    const v2 = themeV2ToCss(resolveThemeVariantV2(variant, isDark))
-    write(isDark ? STORAGE_KEYS.THEME_CSS_DARK : STORAGE_KEYS.THEME_CSS_LIGHT, `${css}\n  ${v2}`)
-    write(isDark ? STORAGE_KEYS.THEME_BG_DARK : STORAGE_KEYS.THEME_BG_LIGHT, getThemeCss(theme, mode).rootBg)
-  }
+function cacheThemeVariants(theme: DesktopTheme, themeId: string) {
+  const css = themeCacheCss(theme, themeId)
+  const locked = themeAppearanceMode(themeId)
+  write(STORAGE_KEYS.THEME_CSS_LIGHT, css.light)
+  write(STORAGE_KEYS.THEME_CSS_DARK, css.dark)
+  write(STORAGE_KEYS.THEME_BG_LIGHT, getThemeCss(theme, themeId, locked ?? "light").rootBg)
+  write(STORAGE_KEYS.THEME_BG_DARK, getThemeCss(theme, themeId, locked ?? "dark").rootBg)
 }
 
 export const { use: useTheme, provider: ThemeProvider } = createSimpleContext({
@@ -349,7 +348,7 @@ export const { use: useTheme, provider: ThemeProvider } = createSimpleContext({
 
       if (effect.type === "persist-scheme") return write(STORAGE_KEYS.COLOR_SCHEME, effect.scheme)
 
-      if (effect.type === "cache-theme") return cacheThemeVariants(effect.theme)
+      if (effect.type === "cache-theme") return cacheThemeVariants(effect.theme, effect.id)
 
       if (effect.type === "clear-cache") return clear()
 
@@ -418,9 +417,9 @@ export const { use: useTheme, provider: ThemeProvider } = createSimpleContext({
       committedThemeId: createMemo(() => selectCommittedThemeId(state(), knownThemes())),
       colorScheme: createMemo(() => selectColorScheme(state())),
       /** The mode the window shows, a previewed scheme included. */
-      mode: createMemo(() => selectMode(state())),
+      mode: createMemo(() => selectMode(state(), knownThemes())),
       swatch: (id: string, targetMode?: ResolvedMode): ThemeSwatchColors | undefined => {
-        const m = targetMode ?? selectMode(state())
+        const m = targetMode ?? selectMode(state(), knownThemes())
         const bundled = getBundledThemeSwatch(id, m)
 
         if (bundled) return bundled
