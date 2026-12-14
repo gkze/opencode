@@ -98,6 +98,10 @@ jobs:
   release:
     if: github.repository == 'gkze/opencode' && needs.promote.outputs.promotion == 'Promoted'
     needs: [refresh, promote]
+    permissions:
+      actions: read
+      contents: write
+      packages: write
     uses: ./.github/workflows/fork-release.yml
     with:
       source_ref: ${{ needs.refresh.outputs.candidate }}
