@@ -96,7 +96,7 @@ function buildLedgerCard(env, view, pal, snap, derived, buckets, innerW, include
                                 ui.icon(CAT_ICON[b.id] || "file-document", { size: 13, color: isFocus ? "text-chrome" : st.iconHex, opacity: dimAlpha }),
                                 ui.text(label, {
                                     ...(isSel || isSelGroup ? LINE_MED : LINE),
-                                    color: "text-chrome",
+                                    color: "context-label",
                                     opacity: dimAlpha,
                                     truncate: true,
                                     shrink: true,
@@ -110,8 +110,8 @@ function buildLedgerCard(env, view, pal, snap, derived, buckets, innerW, include
                                         ? [ui.box({ w: Math.min(barW, Math.max(2, fw)), h: 3, radius: 1.5, fill: isFocus ? "surface-inverse" : st.dotHex, opacity: dimAlpha })]
                                         : []
                                 ),
-                                rText(analyze.fmtTok(snap.measured > 0 && !suppressed ? b.displayTok : b.estTok), 42, { ...LINE_MED, tabular: true, color: "text-chrome", opacity: dimAlpha, noWrap: true }),
-                                rText(suppressed ? "\u2014" : analyze.fmtPct(b.shareUsed), 36, { ...MICRO, tabular: true, color: "text-faint", opacity: dimAlpha, noWrap: true }),
+                                rText(analyze.fmtTok(snap.measured > 0 && !suppressed ? b.displayTok : b.estTok), 42, { ...LINE_MED, tabular: true, color: "context-numeric", opacity: dimAlpha, noWrap: true }),
+                                rText(suppressed ? "\u2014" : analyze.fmtPct(b.shareUsed), 36, { ...MICRO, tabular: true, color: "context-metadata", opacity: dimAlpha, noWrap: true }),
                             ])
                         ),
                     ])
