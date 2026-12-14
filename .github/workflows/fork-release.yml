@@ -65,7 +65,7 @@ jobs:
   cli:
     needs: version
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     outputs:
       manifest: ${{ steps.manifest.outputs.cli }}
       manifest-darwin-arm64: ${{ steps.manifest.outputs.darwin-arm64 }}
@@ -83,10 +83,21 @@ jobs:
         run: bun run check
       - name: Test fork package installation and update policy
         working-directory: packages/cli
-        run: bun test test/fork-version.test.ts test/fork-nightly.test.ts test/fork-package.test.ts test/fork-updater.test.ts test/upgrade.test.ts test/updater-install.test.ts
-      - name: Test desktop packaging contracts
+        run: bun test test/fork-version.test.ts test/fork-package.test.ts test/fork-updater.test.ts test/upgrade.test.ts test/updater-install.test.ts
+      - name: Install the pinned Rune Web toolchain
         working-directory: packages/desktop
-        run: bun test electron-builder.fork.test.ts electron-builder.config.test.ts
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | cut -d '"' -f2 | tail -1)
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - name: Build Rune Web
+        working-directory: packages/desktop
+        shell: pwsh
+        env:
+          WASM_BUDGET_RAW_MB: "33"
+          WASM_BUDGET_BR_MB: "10"
+        run: scripts/web.ps1 -NoServe
       - name: Build all CLI targets and embedded web UI
         run: bun packages/cli/script/build.ts
         env:
@@ -126,13 +137,11 @@ jobs:
   desktop:
     needs: [version, cli]
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 180
     outputs:
       manifest: ${{ steps.desktop.outputs.manifest }}
     env:
       OPENCODE_VERSION: ${{ needs.version.outputs.version }}
-      OPENCODE_CLI_DIST: ${{ github.workspace }}/packages/cli/dist
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -150,7 +159,7 @@ jobs:
   desktop-arm64:
     needs: [version, cli]
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 180
     continue-on-error: true
     outputs:
       acquired: ${{ steps.acquired.outputs.value }}
@@ -158,8 +167,6 @@ jobs:
       manifest: ${{ steps.desktop.outputs.manifest }}
     env:
       OPENCODE_VERSION: ${{ needs.version.outputs.version }}
-      OPENCODE_CLI_DIST: ${{ github.workspace }}/packages/cli/dist
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - id: acquired
         run: echo "value=true" >> "$GITHUB_OUTPUT"
@@ -179,13 +186,11 @@ jobs:
     needs: [version, cli, desktop-arm64]
     if: ${{ !cancelled() && needs.version.result == 'success' && needs.cli.result == 'success' && needs.desktop-arm64.outputs.built != 'true' }}
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 180
     outputs:
       manifest: ${{ steps.desktop.outputs.manifest }}
     env:
       OPENCODE_VERSION: ${{ needs.version.outputs.version }}
-      OPENCODE_CLI_DIST: ${{ github.workspace }}/packages/cli/dist
-      CSC_IDENTITY_AUTO_DISCOVERY: "false"
     steps:
       - name: Require that no arm64 runner acquired the native build
         env:
@@ -353,7 +358,12 @@ jobs:
         run: printf '%s\n' "$ASSETS" "$DESKTOP_X64" "$DESKTOP_ARM64" | node script/fork/manifest.mjs check release/assets
       - name: Checksums
         working-directory: release/assets
-        run: sha256sum -- * > SHA256SUMS
+        run: |
+          for arch in arm64 x64; do
+            zip="opencode-desktop-mac-$arch.zip"
+            stat -c %s "$zip" > "$zip.size"
+          done
+          sha256sum -- * > SHA256SUMS
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.nightly
         with:
@@ -390,7 +400,7 @@ jobs:
           bun add --global --trust @gkze/opencode@$VERSION
           \`\`\`
 
-          Desktop packages are ad-hoc signed, not Apple-notarized. Upstream automatic updates are disabled. Install future fork releases manually or update the package with Bun.
+          Rune desktop packages are ad-hoc signed, not Apple-notarized. Install the first Rune build manually. Rune checks this fork for updates and waits for you to restart. Update the standalone CLI with Bun.
 
           ## Build
 

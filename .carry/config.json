@@ -22,8 +22,8 @@
   "patches": [
     {
       "id": "catppuccin-themes",
-      "branch": "carry/patches/catppuccin-themes",
-      "description": "feat(themes): add canonical Catppuccin themes for UI, TUI, terminal, and session-ui",
+      "branch": "rune-themes",
+      "description": "feat(themes): port Catppuccin palettes to Rune, UI and TUI",
       "verify": [
         [
           "bun",
@@ -38,71 +38,69 @@
           "test"
         ],
         [
-          "bun",
-          "run",
-          "--cwd",
-          "packages/session-ui",
-          "test"
+          "sh",
+          "-c",
+          "cd packages/tui && bun test test/catppuccin-theme.test.ts test/component/terminal-pane-theme.test.ts"
         ]
       ]
     },
     {
       "id": "nix-direnv",
-      "branch": "carry/patches/nix-direnv",
-      "description": "chore(nix): load development shell with direnv"
+      "branch": "rune-direnv",
+      "description": "chore(nix): load development shell with direnv",
+      "verify": [
+        [
+          "bash",
+          "-n",
+          ".envrc"
+        ]
+      ]
     },
     {
       "id": "hoisted-linker",
-      "branch": "carry/patches/hoisted-linker",
-      "description": "fix(build): install with the hoisted linker"
+      "branch": "rune-hoisted",
+      "description": "fix(build): install with the hoisted linker",
+      "verify": [
+        [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ]
+      ]
     },
     {
       "id": "app-typography",
-      "branch": "carry/patches/app-typography",
+      "branch": "rune-typography",
       "description": "feat(app): make text size and line height configurable",
       "requires": [
         "catppuccin-themes"
       ],
       "verify": [
         [
-          "bun",
-          "install",
-          "--frozen-lockfile"
-        ],
-        [
-          "bun",
-          "run",
-          "--cwd",
-          "packages/app",
-          "test:unit"
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
         ]
       ]
     },
     {
       "id": "composer-markdown",
-      "branch": "carry/patches/composer-markdown",
+      "branch": "rune-markdown",
       "description": "feat(app): render simple markdown in the composer and user messages",
       "requires": [
         "app-typography"
       ],
       "verify": [
         [
-          "bun",
-          "install",
-          "--frozen-lockfile"
-        ],
-        [
-          "bun",
-          "run",
-          "--cwd",
-          "packages/app",
-          "test:unit"
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
         ]
       ]
     },
     {
       "id": "fork-release-desktop",
-      "branch": "carry/patches/fork-release-desktop",
+      "branch": "rune-release",
       "description": "feat(release): publish fork distributions, desktop updater, and fork CI",
       "requires": [
         "hoisted-linker"
@@ -114,13 +112,14 @@
           "--frozen-lockfile"
         ],
         [
-          "bun",
-          "run",
-          "--cwd",
-          "packages/desktop",
-          "test",
-          "electron-builder.fork.test.ts",
-          "script/verify-fork.test.ts"
+          "sh",
+          "-c",
+          "cd packages/cli && bun test test/fork-version.test.ts test/fork-package.test.ts test/fork-updater.test.ts"
+        ],
+        [
+          "bash",
+          "-n",
+          "script/fork/desktop.sh"
         ]
       ]
     }
@@ -139,18 +138,19 @@
       "test"
     ],
     [
-      "bun",
-      "run",
-      "--cwd",
-      "packages/session-ui",
-      "test"
+      "sh",
+      "-c",
+      "cd packages/tui && bun test test/catppuccin-theme.test.ts test/component/terminal-pane-theme.test.ts"
     ],
     [
-      "bun",
-      "run",
-      "--cwd",
-      "packages/app",
-      "test:unit"
+      "sh",
+      "-c",
+      "cd packages/cli && bun test test/fork-version.test.ts test/fork-package.test.ts test/fork-updater.test.ts"
+    ],
+    [
+      "sh",
+      "-c",
+      "cd packages/desktop && bash scripts/guardrails.sh"
     ]
   ],
   "repair": {
