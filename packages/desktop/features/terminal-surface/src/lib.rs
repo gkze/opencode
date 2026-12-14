@@ -450,13 +450,16 @@ pub fn theme_from_pal(p: &Pal) -> TerminalTheme {
     };
     let fg = terminal::Rgb::from_rune(p.term_fg);
     let bg = terminal::Rgb::from_rune(p.bg_base);
+    let token = |name: &str| opencode_ui::palette::token(p.dark, name).map(terminal::Rgb::from_rune);
+    let cursor = token("terminal-cursor");
+    let ansi_base = std::array::from_fn(|i| token(&format!("terminal-{i}")).unwrap_or(base.ansi_base[i]));
     TerminalTheme {
         dark: p.dark,
         fg,
         bg,
-        cursor: fg,
-        selection_alpha: if p.dark { 0.25 } else { 0.20 },
-        ansi_base: base.ansi_base,
+        cursor: cursor.unwrap_or(fg),
+        selection_alpha: if p.dark || cursor.is_some() { 0.25 } else { 0.20 },
+        ansi_base,
     }
 }
 
