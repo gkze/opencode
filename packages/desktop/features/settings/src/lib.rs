@@ -538,7 +538,7 @@ fn parse_leader_key(raw: Option<&str>) -> Option<String> {
 /// A saved theme id: one of Desktop's, or a plugin's (`<plugin>:<id>`), kept as written since
 /// plugins register their themes after the settings load.
 fn theme_id(id: &str) -> String {
-    if id.contains(':') { return id.to_owned(); }
+    if id.contains(':') || id == "catppuccin" { return id.to_owned(); }
     let all = opencode_ui::themes::all();
     all.get(opencode_ui::themes::index(id)).map_or_else(|| opencode_ui::themes::DEFAULT.to_owned(), |t| t.id.clone())
 }
@@ -714,4 +714,3 @@ pub fn poll(host: &mut dyn SettingsHost, now: f64, tx: &mut Tx) -> bool {
     changed |= pages::projects::poll(host);
     changed
 }
-
