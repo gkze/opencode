@@ -29,16 +29,27 @@ impl App {
     }
 
     /// Effective theme id painted this frame: active theme-picker live preview when open, else saved theme.
-    pub fn effective_theme_id(&self) -> &str {
+    pub fn effective_theme_id(&self, cx: &rune::Cx<App>) -> &str {
         if self.settings_open()
             && let Some(id) = self.kernel.slots.try_get(&SETTINGS_PAGES).and_then(|p| p.theme_picker.preview_id())
         {
             return id;
         }
-        self.settings.theme.as_str()
+        match (self.settings.theme.as_str(), self.settings.scheme) {
+            ("catppuccin", _) if !self.settings.is_dark(None, cx.system_dark()) => "catppuccin-latte",
+            ("catppuccin", _) => "catppuccin-mocha",
+            (id, _) => id,
+        }
     }
 
     pub fn dark(&self, cx: &rune::Cx<App>) -> bool {
+        if cx.system_contrast().is_none() {
+            match self.effective_theme_id(cx) {
+                "catppuccin-latte" => return false,
+                "catppuccin-frappe" | "catppuccin-macchiato" | "catppuccin-mocha" => return true,
+                _ => {}
+            }
+        }
         self.settings.is_dark(cx.system_contrast().map(|c| c.window), cx.system_dark())
     }
 

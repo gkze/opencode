@@ -361,6 +361,7 @@ function rawDialog(env, view) {
         ]);
     }
     const pal = palette.resolve(env.Theme);
+    const roleColors = env.Theme.Current().id.startsWith("catppuccin-");
     const data = rm.data;
     const allItems = Array.isArray(data.items) ? data.items : [];
     const totalTok = data.totalEstTok || 0;
@@ -396,6 +397,8 @@ function rawDialog(env, view) {
                 const isSel = it.idx === rm.selectedIdx;
                 const isHov = it.idx === S.hoverId(rm.hover);
                 const title = analyze.itemLabel(env, it);
+                const role = it.slot === "system" ? "system" : it.slot === "messages" ? it.role : "";
+                const color = roleColors && ["user", "assistant", "system"].includes(role) ? `context-message-${role}` : isSel ? "text-chrome" : "text-muted";
                 return ui.row(
                     {
                         key: ent.key,
@@ -417,7 +420,7 @@ function rawDialog(env, view) {
                     },
                     [
                         ui.box({ w: 5, h: 5, radius: 1.5, fill: palette.cat(pal, it.cat).dotHex, opacity: isSel || isHov ? 1 : 0.52, shrink: false }),
-                        ui.text(title, { size: 12.5, tracking: -0.02, weight: isSel ? "medium" : "regular", color: isSel ? "text-chrome" : "text-muted", truncate: true, shrink: true, minW: 0, grow: 1 }),
+                        ui.text(title, { size: 12.5, tracking: -0.02, weight: isSel ? "medium" : "regular", color, truncate: true, shrink: true, minW: 0, grow: 1 }),
                         S.rText(it.estTok > 0 ? analyze.fmtTok(it.estTok) : "\u2014", 36, { size: 11, tabular: true, weight: isSel ? "medium" : "regular", color: isSel ? "text-chrome" : "text-faint", opacity: isSel ? 1 : 0.78, noWrap: true }),
                     ]
                 );
