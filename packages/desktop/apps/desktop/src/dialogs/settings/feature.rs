@@ -47,6 +47,13 @@ impl App {
     }
 
     pub fn dark(&self, cx: &rune::Cx<App>) -> bool {
+        if cx.system_contrast().is_none() {
+            match self.effective_theme_id() {
+                "catppuccin-latte" => return false,
+                "catppuccin-frappe" | "catppuccin-macchiato" | "catppuccin-mocha" => return true,
+                _ => {}
+            }
+        }
         self.settings.is_dark(cx.system_contrast().map(|c| c.window), cx.system_dark())
     }
 
