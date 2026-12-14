@@ -78,9 +78,15 @@ jobs:
           ref: ${{ inputs.source_ref || github.sha }}
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
-      - name: Validate refreshed patch stack
+      - name: Lint refreshed patch stack
         if: inputs.nightly
-        run: bun run check
+        run: bun run lint
+      - name: Typecheck one workspace at a time on the hosted runner
+        if: inputs.nightly
+        env:
+          GOMEMLIMIT: 5GiB
+          GOMAXPROCS: "2"
+        run: bun turbo typecheck --concurrency=1
       - name: Test fork package installation and update policy
         working-directory: packages/cli
         run: bun test test/fork-version.test.ts test/fork-nightly.test.ts test/fork-package.test.ts test/fork-updater.test.ts test/upgrade.test.ts test/updater-install.test.ts
