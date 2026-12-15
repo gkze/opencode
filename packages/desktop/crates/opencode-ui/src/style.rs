@@ -41,9 +41,9 @@ fn readable_weight(dark: bool) -> f32 {
 /// Prose body font for the current readability mode.
 pub fn md_font(dark: bool) -> TextStyle {
     if !crate::readability::active() {
-        return MD;
+        return crate::readability::leading(MD);
     }
-    TextStyle::new(14.5, readable_weight(dark)).lh(23.5).tracking(0.07).features("'cv05' 1")
+    crate::readability::leading(TextStyle::new(14.5, readable_weight(dark)).tracking(0.07).features("'cv05' 1"))
 }
 
 fn heading_scale(specs: [(f32, f32, f32); 4], readable: bool) -> [TextStyle; 4] {
@@ -64,9 +64,9 @@ pub fn md_headings() -> [TextStyle; 4] {
 /// User prompt bubble font for the current readability mode.
 pub fn bubble_font(dark: bool) -> TextStyle {
     if !crate::readability::active() {
-        return BUBBLE;
+        return crate::readability::leading(BUBBLE);
     }
-    TextStyle::new(14.5, readable_weight(dark)).lh(22.5).tracking(0.05).features("'cv05' 1")
+    crate::readability::leading(TextStyle::new(14.5, readable_weight(dark)).tracking(0.05).features("'cv05' 1"))
 }
 
 /// Scaled-down heading scale for user message bubbles (keeping the bubble's line-height grid).
@@ -518,7 +518,7 @@ pub fn markdown_style(p: &Pal, color: Color, width: f32) -> MarkdownStyle {
     if readable {
         md.strong_weight(600.0)
             .prose_width(width.min(560.0))
-            .table_font(TextStyle::new(13.5, readable_weight(p.dark)).lh(20.5).tracking(0.03).features("'cv05' 1"))
+            .table_font(crate::readability::leading(TextStyle::new(13.5, readable_weight(p.dark)).tracking(0.03).features("'cv05' 1")))
     } else {
         md
     }
@@ -570,7 +570,7 @@ pub fn user_markdown_style(p: &Pal, color: Color, width: f32) -> MarkdownStyle {
 /// read-only text.
 fn apply_table_look(md: MarkdownStyle, p: &Pal, k: &rune_kit::Kit) -> MarkdownStyle {
     use crate::readability::{TableColumns, TableLook};
-    let body_font = TextStyle { weight: 440.0, tracking: -0.04, ..k.ty.ui_compact }.lh(18.0);
+    let body_font = crate::readability::leading(TextStyle { weight: 440.0, tracking: -0.04, ..k.ty.ui_compact });
     let hug = crate::readability::table_hug();
     let fade = crate::readability::table_fade().points();
     let shrink = match crate::readability::table_columns() {
