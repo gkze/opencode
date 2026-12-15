@@ -182,7 +182,7 @@ impl Index {
                     let body = source.body(i);
                     let shows = match row.kind {
                         Kind::Reply => Some(Arc::new(Rendered::new_with(body, session_view::style::REPLY_DIALECT))),
-                        Kind::UserMarkdown => Some(Arc::new(Rendered::new_with(body, session_view::user_markdown::DIALECT))),
+                        Kind::UserMarkdown => Some(Arc::new(session_view::user_markdown::rendered(body))),
                         Kind::Bubble | Kind::Outline => None,
                     };
                     match &shows {
@@ -281,7 +281,7 @@ impl Index {
             (Kind::Bubble, _) => fold.find(body, query).into_iter().map(|r| vec![r]).collect(),
             (Kind::UserMarkdown, Some(r)) | (Kind::Reply, Some(r)) => r.find(body, query, Case::Folded(fold)),
             (Kind::UserMarkdown, None) => {
-                Rendered::new_with(body, session_view::user_markdown::DIALECT).find(body, query, Case::Folded(fold))
+                session_view::user_markdown::rendered(body).find(body, query, Case::Folded(fold))
             }
             (Kind::Reply, None) => {
                 rune_kit::markdown::find_with(body, query, Case::Folded(fold), session_view::style::REPLY_DIALECT)
