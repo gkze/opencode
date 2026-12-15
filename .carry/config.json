@@ -40,6 +40,11 @@
         [
           "sh",
           "-c",
+          "bun packages/desktop/apps/desktop/tools/themes.ts \"$PWD/packages/ui/src/theme\" | cmp - packages/desktop/apps/desktop/assets/themes.json"
+        ],
+        [
+          "sh",
+          "-c",
           "cd packages/tui && bun test test/catppuccin-theme.test.ts test/component/terminal-pane-theme.test.ts"
         ]
       ]
@@ -136,6 +141,11 @@
       "--cwd",
       "packages/ui",
       "test"
+    ],
+    [
+      "sh",
+      "-c",
+      "bun packages/desktop/apps/desktop/tools/themes.ts \"$PWD/packages/ui/src/theme\" | cmp - packages/desktop/apps/desktop/assets/themes.json"
     ],
     [
       "sh",
