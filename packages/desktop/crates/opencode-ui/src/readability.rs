@@ -101,6 +101,30 @@ impl LookSource {
     }
 }
 
+/// Leading in tenths. The upper four bits of the row stamp encode the offset from MIN.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LineHeight(u8);
+
+impl LineHeight {
+    pub const DEFAULT: Self = Self(16);
+    const MIN: u8 = 12;
+    const MAX: u8 = 24;
+
+    pub fn choices() -> impl Iterator<Item = Self> {
+        (Self::MIN..=Self::MAX).map(Self)
+    }
+
+    pub fn from_ratio(ratio: f64) -> Self {
+        Self(((ratio * 10.0).round() as u8).clamp(Self::MIN, Self::MAX))
+    }
+
+    pub fn ratio(self) -> f64 {
+        f64::from(self.0) / 10.0
+    }
+}
+
+const _: () = assert!(LineHeight::MAX - LineHeight::MIN < 16);
+
 thread_local! {
     static ACTIVE: Cell<bool> = const { Cell::new(false) };
     /// Whether the active text renderer dilates light stems (e.g. `FontSmoothing::On` / `Windfoil`).
@@ -112,6 +136,13 @@ thread_local! {
     static TABLE_FADE: Cell<TableFade> = const { Cell::new(TableFade::Pt56) };
     static TABLE_COLUMNS: Cell<TableColumns> = const { Cell::new(TableColumns::Proportional) };
     static USER_MARKDOWN: Cell<bool> = const { Cell::new(true) };
+    static LINE_HEIGHT: Cell<LineHeight> = const { Cell::new(LineHeight::DEFAULT) };
+}
+
+pub fn set_line_height(value: LineHeight) { LINE_HEIGHT.set(value); }
+
+pub fn leading(font: rune::TextStyle) -> rune::TextStyle {
+    font.lh(font.size * LINE_HEIGHT.get().ratio() as f32)
 }
 
 /// Pushes this frame's readability state before `pal()` and view building.
@@ -208,4 +239,5 @@ pub fn stamp() -> u16 {
         | ((TABLE_FADE.get() as u16) << 8)
         | (u16::from(USER_MARKDOWN.get()) << 10)
         | ((TABLE_COLUMNS.get() as u16) << 11)
+        | (u16::from(LINE_HEIGHT.get().0 - LineHeight::MIN) << 12)
 }
