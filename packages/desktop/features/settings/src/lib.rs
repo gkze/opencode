@@ -35,6 +35,7 @@ pub use host::{
     build_version, configure,
 };
 pub use jobs::{SettingsJob, SettingsReply, SettingsRequest, apply_reply, execute_request};
+use opencode_ui::readability::LineHeight;
 pub use preferences::{PreferenceKey, PreferenceRow};
 pub use prefs::{BackgroundActivity, Choice, FileLinks, FollowUp, Navigation, Organize, QuestionSubmitKey, SOUNDS, Sounds, StartIn, TabGrouping, TimelineWidth, TitlebarPosition, Worktree};
 pub use types::{
@@ -92,6 +93,7 @@ pub struct Settings {
     pub terminal_font_name: String,
     /// Desktop's base UI font size in px (`appearance.fontSize`, default 14, clamped 10..=24).
     pub font_size: u16,
+    pub line_height: LineHeight,
     /// Rune records the last minute of frames for ⌘⇧⌥R (`glitch`); on by default.
     pub record_glitches: bool,
     /// Desktop's Interface layout (`appearance.tabLayout`): top tabs unless changed. The shell
@@ -228,6 +230,7 @@ impl Default for Settings {
             code_font_name: String::new(),
             terminal_font_name: String::new(),
             font_size: FONT_SIZE_DEFAULT,
+            line_height: LineHeight::DEFAULT,
             record_glitches: true,
             tab_layout: TabLayout::default(),
             navigation: Navigation::default(),
@@ -334,6 +337,7 @@ impl Settings {
         m.insert("codeFont".into(), json!(if self.code_font_name.is_empty() { CODE_FONTS[self.code_font.min(CODE_FONTS.len() - 1)].name } else { self.code_font_name.as_str() }));
         m.insert("terminalFontName".into(), json!(self.terminal_font_name));
         m.insert("fontSize".into(), json!(self.font_size.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX)));
+        m.insert("lineHeight".into(), json!(self.line_height.ratio()));
         m.insert("developer".into(), json!({ "rewind": self.record_glitches }));
         m.insert("tabLayout".into(), json!(self.tab_layout.name()));
         m.insert("navigation".into(), json!(self.navigation.name()));
@@ -398,6 +402,8 @@ impl Settings {
                 .or_else(|| v["appearance"]["fontSize"].as_f64())
                 .filter(|n| n.is_finite())
                 .map_or(FONT_SIZE_DEFAULT, clamp_font_size),
+            line_height: v["lineHeight"].as_f64().or_else(|| v["appearance"]["lineHeight"].as_f64())
+                .map_or(LineHeight::DEFAULT, LineHeight::from_ratio),
             record_glitches: v["developer"]["rewind"].as_bool().unwrap_or(true),
             tab_layout: TabLayout::parse(appearance_or("tabLayout")),
             navigation: Navigation::parse(appearance_or("navigation")),
