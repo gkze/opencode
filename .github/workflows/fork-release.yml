@@ -100,9 +100,6 @@ jobs:
       - name: Build Rune Web
         working-directory: packages/desktop
         shell: pwsh
-        env:
-          WASM_BUDGET_RAW_MB: "33"
-          WASM_BUDGET_BR_MB: "10"
         run: scripts/web.ps1 -NoServe
       - name: Build all CLI targets and embedded web UI
         run: bun packages/cli/script/build.ts
