@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 
 use opencode_kit::model::ProseText;
-use rune_kit::markdown::{Block, parse_cached_with};
+use rune_kit::markdown::{Block, parse_cached_with_transform};
 
 use super::{CHECK_DIALECT, DIALECT};
 use crate::timeline::lru::{SessionLru, ensure_rest_hook};
@@ -111,7 +111,7 @@ thread_local! {
         RefCell::new(SessionLru::new());
 }
 
-/// Fused single-pass byte scan + at most one `parse_cached_with` call for all user-bubble flags.
+/// Fused single-pass byte scan plus at most one cached parse for all user-bubble flags.
 fn compute_scan(src: &str) -> UserMarkdownScan {
     if src.is_empty() {
         return UserMarkdownScan::EMPTY;
@@ -312,7 +312,7 @@ fn compute_scan(src: &str) -> UserMarkdownScan {
     if len > 30 * crate::fold::OVER && trimmed_newlines < crate::fold::OVER {
         flags |= PLAIN_NEEDS_VIEWPORT;
     }
-    if may_md && !trimmed.is_empty() {
+    if (may_md || src.contains('•')) && !trimmed.is_empty() {
         // Reuse `DIALECT` directly when no bare URL (or character reference that could decode to
         // one) can trigger GFM autolinking, avoiding duplicate entries in `rune-kit`'s parse cache.
         let dialect = if autolink_check {
@@ -320,7 +320,7 @@ fn compute_scan(src: &str) -> UserMarkdownScan {
         } else {
             DIALECT
         };
-        let blocks = parse_cached_with(src, dialect);
+        let blocks = parse_cached_with_transform(src, dialect, &super::slack::transform());
         if blocks.iter().any(|b| match b {
             Block::Para(inl) => !inl.spans.is_empty() || !inl.links.is_empty(),
             _ => true,
