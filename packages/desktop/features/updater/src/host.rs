@@ -119,6 +119,7 @@ pub fn set_auto_check(enabled: bool) {
 }
 
 pub fn set_install_on_quit(enabled: bool) {
+    let enabled = enabled && !crate::fork::ENABLED;
     INSTALL_ON_QUIT_PREF.store(enabled, Ordering::Release);
     with_shared(|svc| svc.borrow_mut().set_install_on_quit(enabled));
 }
@@ -133,6 +134,7 @@ pub fn installs_on_quit() -> bool {
 }
 
 pub fn supports_install_on_quit(s: &dyn UpdaterHost) -> bool {
+    if crate::fork::ENABLED { return false; }
     cfg!(any(target_os = "macos", windows))
         || s.updater()
             .service_ref()
