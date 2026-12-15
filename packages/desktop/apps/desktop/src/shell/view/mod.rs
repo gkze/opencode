@@ -136,7 +136,7 @@ pub fn app(s: &App, cx: &mut Cx<App>) -> El {
     }
     let text_scale = sanitize_system_text_scale(cx.system_text_scale());
     SYSTEM_TEXT_SCALE.with(|slot| slot.set(text_scale));
-    let zoom = effective_zoom(*s.zoom, text_scale);
+    let zoom = s.effective_zoom_for(text_scale);
     cx.zoom(zoom);
     let system_reduced = cx.system_reduced_motion();
     s.appearance_state.motion.note_system(system_reduced);

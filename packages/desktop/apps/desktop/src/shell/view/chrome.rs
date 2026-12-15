@@ -105,7 +105,7 @@ pub(crate) fn saved_mac_titlebar() -> Titlebar {
     let settings = crate::appearance::load_cached_settings();
     let layout = crate::arg("--tab-layout").map_or_else(|| settings.effective_tab_layout(), |layout| TabLayout::parse(Some(&layout)));
     let zoom = crate::tabs::load_zoom().or_else(|| crate::arg("--zoom").and_then(|z| z.parse::<f32>().ok())).unwrap_or(1.0);
-    let eff = super::active_zoom(zoom.clamp(crate::shortcuts::ZOOM_MIN, crate::shortcuts::ZOOM_MAX));
+    let eff = super::active_zoom(zoom.clamp(crate::shortcuts::ZOOM_MIN, crate::shortcuts::ZOOM_MAX) * settings.font_scale());
     mac_titlebar(layout, eff, false)
 }
 

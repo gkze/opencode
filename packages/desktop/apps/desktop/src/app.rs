@@ -534,22 +534,20 @@ impl App {
         self.projects.sort_by_key(|p| std::cmp::Reverse(key(p)));
     }
 
-    /// Effective UI scale combining window zoom and OS text scale (`packages/app/src/settings/model.tsx`
-    /// stores `appearance.fontSize` passively without applying it to UI zoom).
-    /// Equals `*self.zoom` bit-for-bit when `system_text_scale == 1.0`.
+    /// Composite scale for layout, including the user's base font size.
     pub fn effective_zoom(&self) -> f32 {
-        crate::view::active_zoom(*self.zoom)
+        crate::view::active_zoom(*self.zoom * self.settings.font_scale())
     }
 
     /// Effective UI scale using an explicit `cx.system_text_scale()` reading.
     pub(crate) fn effective_zoom_for(&self, system_text_scale: f32) -> f32 {
-        crate::view::effective_zoom(*self.zoom, system_text_scale)
+        crate::view::effective_zoom(*self.zoom * self.settings.font_scale(), system_text_scale)
     }
 
     /// Untracked variant of [`App::effective_zoom`] for layout/pose caches that read without tracking.
     pub(crate) fn effective_zoom_untracked(&self) -> f32 {
         let z = *rune::Tracked::untracked(&self.zoom);
-        crate::view::active_zoom(z)
+        crate::view::active_zoom(z * rune::Tracked::untracked(&self.settings).font_scale())
     }
 
     pub fn set_zoom(&mut self, dir: i32) {
