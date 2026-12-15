@@ -169,27 +169,30 @@ fn url_stop(c: char) -> bool {
 
 /// Strips trailing ASCII sentence punctuation and unmatched closing brackets from a scanned URL.
 fn trim_url_end(s: &str, scheme: usize) -> &str {
-    let mut url = s;
-    while url.len() > scheme {
-        let Some(last) = url.chars().next_back() else { break };
-        let drop = match last {
-            ',' | '.' | ';' | ':' | '!' | '?' => true,
-            ')' => {
-                let body = &url[scheme..];
-                body.bytes().filter(|&b| b == b')').count() > body.bytes().filter(|&b| b == b'(').count()
-            }
-            ']' => {
-                let body = &url[scheme..];
-                body.bytes().filter(|&b| b == b']').count() > body.bytes().filter(|&b| b == b'[').count()
-            }
-            _ => false,
-        };
-        if !drop {
-            break;
-        }
-        url = &url[..url.len() - last.len_utf8()];
+    let url = s.trim_end_matches([',', '.', ';', ':', '!', '?']);
+    if !url.ends_with([')', ']']) {
+        return url;
     }
-    url
+    // Count once: pasted prose can end in a long run of unmatched brackets.
+    let body = &url[scheme..];
+    let mut parens = body.matches(')').count().saturating_sub(body.matches('(').count());
+    let mut brackets = body.matches(']').count().saturating_sub(body.matches('[').count());
+    url.trim_end_matches(|c| match c {
+        ')' if parens > 0 => { parens -= 1; true }
+        ']' if brackets > 0 => { brackets -= 1; true }
+        ',' | '.' | ';' | ':' | '!' | '?' => true,
+        _ => false,
+    })
+}
+
+pub(crate) fn url_prefix(tail: &str) -> Option<&str> {
+    let scheme = if tail.starts_with("https://") { 8 } else if tail.starts_with("http://") { 7 } else { return None };
+    if matches!(tail.as_bytes().get(scheme)?, b'/' | b'?' | b'#' | b':') {
+        return None;
+    }
+    let end = tail.find(url_stop).unwrap_or(tail.len());
+    let url = trim_url_end(&tail[..end], scheme);
+    (url.len() > scheme).then_some(url)
 }
 
 /// The byte ranges of the http(s) URLs in `text`, without the sentence punctuation or closing
@@ -200,18 +203,12 @@ pub fn urls(text: &str) -> Vec<Range<usize>> {
     let mut from = 0;
     while let Some(at) = text[from..].find("http").map(|i| from + i) {
         let tail = &text[at..];
-        let scheme = if tail.starts_with("https://") { 8 } else if tail.starts_with("http://") { 7 } else { 0 };
-        if scheme == 0 {
-            from = at + 4;
-            continue;
-        }
-        let end = tail.find(url_stop).unwrap_or(tail.len());
-        let url = trim_url_end(&tail[..end], scheme);
-        let rest = &url[scheme..];
-        if !rest.is_empty() && !matches!(rest.as_bytes()[0], b'/' | b'?' | b'#' | b':') {
+        if let Some(url) = url_prefix(tail) {
             out.push(at..at + url.len());
+            from = at + url.len();
+        } else {
+            from = at + 4;
         }
-        from = at + end.max(scheme);
     }
     out
 }

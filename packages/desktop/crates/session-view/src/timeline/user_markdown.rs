@@ -8,6 +8,7 @@
 mod height;
 mod protected;
 mod scan;
+pub(crate) mod slack;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
@@ -37,6 +38,11 @@ use crate::user_parts::{recorded_mentions, session_link, short_session_id};
 /// clickable, single newlines become line breaks (matching Shift+Return in the composer), and
 /// raw `<tag>` text stays literal.
 pub const DIALECT: Dialect = Dialect::new().autolink_code(true).hard_breaks(true).html_as_text(true);
+
+/// Find indexes the displayed text while its matches remain in raw prompt bytes.
+pub fn rendered(body: &str) -> rune_kit::markdown::Rendered {
+    rune_kit::markdown::Rendered::new_with_transform(body, DIALECT, &slack::transform())
+}
 
 /// Detection dialect: identical to [`DIALECT`] with bare-URL autolinking off so plain prompts
 /// containing a bare `https://…` link keep using the plain-text bubble renderer.
@@ -319,7 +325,7 @@ pub(crate) fn view_scanned<S: TimelineHost>(
     let tips = if tips.is_empty() { crate::style::empty_tips() } else { Rc::from(tips) };
     let md = configure_markdown::<S>(
         p,
-        Markdown::new(md_src).dialect(DIALECT).copy_source(!rewritten),
+        Markdown::new(md_src).dialect(DIALECT).input_transform(slack::transform()).copy_source(!rewritten),
         MarkdownExtras { style, highlights: &highlights, copied, tips, has_session_refs, has_fence, code_links, code_wrap, link_opts, selectable: true },
     );
     let media = crate::images::markdown::MdMedia {
