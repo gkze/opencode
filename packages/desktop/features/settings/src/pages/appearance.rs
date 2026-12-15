@@ -337,6 +337,28 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
             ),
         ),
         (
+            "settings-font-size",
+            setting(p, "settings-font-size", t!("settings.appearance.row.fontSize.title"),
+                t!("settings.appearance.row.fontSize.description"),
+                select(s, p, "settings-font-size-select", t!("settings.appearance.row.fontSize.title"),
+                    (crate::FONT_SIZE_MIN..=crate::FONT_SIZE_MAX).map(|n| (n.to_string(), format!("{n} px"))).collect(),
+                    &st.font_size.to_string(), |s, id, tx| {
+                        tx.instant();
+                        if let Ok(n) = id.parse() { crate::change_settings(s, |x| x.font_size = n); }
+                    })),
+        ),
+        (
+            "settings-line-height",
+            setting(p, "settings-line-height", t!("settings.appearance.row.lineHeight.title"),
+                t!("settings.appearance.row.lineHeight.description"),
+                select(s, p, "settings-line-height-select", t!("settings.appearance.row.lineHeight.title"),
+                    crate::LineHeight::choices().map(|h| (h.ratio().to_string(), format!("{:.1}", h.ratio()))).collect(),
+                    &st.line_height.ratio().to_string(), |s, id, tx| {
+                        tx.instant();
+                        if let Ok(n) = id.parse() { crate::change_settings(s, |x| x.line_height = crate::LineHeight::from_ratio(n)); }
+                    })),
+        ),
+        (
             "settings-zoom",
             setting(
                 p,
