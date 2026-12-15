@@ -1,7 +1,7 @@
 //! Estimate user-bubble height with the same fonts, margins, and code wrapping as the renderer.
 
 use rune::TextStyle;
-use rune_kit::markdown::{Block, parse_cached_with};
+use rune_kit::markdown::{Block, parse_cached_with_transform};
 
 use super::DIALECT;
 use crate::style::{CODE, USER_MD, bubble_font, bubble_headings};
@@ -156,7 +156,7 @@ pub fn visual_height_capped(src: &str, width: f32, wrap_code: bool, limit: f32) 
     if src.trim().is_empty() || limit <= 0.0 {
         return 0.0;
     }
-    let blocks = parse_cached_with(src, DIALECT);
+    let blocks = parse_cached_with_transform(src, DIALECT, &super::slack::transform());
     blocks_height(&blocks, width, 0, false, wrap_code, limit)
 }
 
