@@ -200,6 +200,11 @@ function parseCatalogDefs(src, label) {
     consts.set(name, value);
   }
 
+  // Rune shares provider bodies across codegen units using raw byte strings.
+  for (const m of src.matchAll(/\bstatic_body!\s*\(\s*([A-Z0-9_]+)\s*,\s*b(?=r#*")/g)) {
+    consts.set(m[1], readRustString(src, m.index + m[0].length).value);
+  }
+
   const icons = new Map();
   const staticRe = /\bstatic\s+([A-Z0-9_]+)\s*:\s*Icon\s*=\s*Icon\s*\{/g;
   for (const m of src.matchAll(staticRe)) {
