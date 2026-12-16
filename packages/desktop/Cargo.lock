@@ -1971,6 +1971,7 @@ dependencies = [
  "opencode-kernel",
  "opencode-platform",
  "opencode-storage",
+ "roxmltree",
  "rune",
  "rune-update",
  "serde_json",

@@ -55,6 +55,7 @@ fn release_id() -> &'static str {
 }
 
 fn pr_id() -> String {
+    if option_env!("OPENCODE_FORK") == Some("1") { return format!("{APP_ID}.gkze"); }
     let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID").and_then(|id| {
         id.strip_prefix("ai.opencode.desktop.pr.")
             .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
@@ -137,7 +138,9 @@ pub fn updates() -> Option<PathBuf> {
 ///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
 pub fn official() -> Vec<PathBuf> {
     let Some(app) = app() else { return Vec::new() };
-    let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
+    let names: &[&str] = if option_env!("OPENCODE_FORK") == Some("1") {
+        &["io.github.gkze.opencode"]
+    } else if app.is_rooted() || cfg!(debug_assertions) {
         &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
     } else {
         match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
