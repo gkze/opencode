@@ -13,7 +13,7 @@ use super::Call;
 use crate::disclosure::{Disclosure, Disclosures};
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{INSTANT, TOOL_CODE, UI};
+use crate::style::{INSTANT, UI, tool_code_font};
 
 /// `--execute-line-trim`: `(var(--line-height-base) - var(--line-height-compact)) / 2`
 /// = `(20 - 16) / 2 = 2 pt` (`timeline-next.css:74-77`, `opencode#67434`).
@@ -260,7 +260,7 @@ pub(super) fn execute_more_face(p: &Pal, hidden: usize) -> El {
         .hover_motion(INSTANT, INSTANT)
         .child(
             text(label)
-                .font(TOOL_CODE)
+                .font(tool_code_font())
                 .color(p.faint)
                 .group_color(p.text),
         )
@@ -313,7 +313,7 @@ pub(super) fn execute_call_line(
         let ink = if interrupted { p.faint } else { p.muted };
         let args = text(sum.to_owned())
             .key("args")
-            .font(TOOL_CODE)
+            .font(tool_code_font())
             .color(ink)
             .truncate_fade()
             .shrink()
@@ -366,7 +366,7 @@ pub(super) fn execute_output_line(p: &Pal, id: &str, lines: usize, open: bool, f
     if !flat {
         line = line.child(el().w(14.0).center().child(chevron(p, open)));
     }
-    let name_font = if flat { UI.lh(20.0) } else { TOOL_CODE };
+    let name_font = if flat { UI.lh(20.0) } else { tool_code_font() };
     let name_color = if flat { p.muted } else { p.text };
     line.child(
         text(opencode_i18n::t!("ui.tool.execute.output"))
@@ -377,7 +377,7 @@ pub(super) fn execute_output_line(p: &Pal, id: &str, lines: usize, open: bool, f
     .child(
         text(opencode_i18n::plural!("ui.tool.execute.lines", lines))
             .key("args")
-            .font(TOOL_CODE)
+            .font(tool_code_font())
             .color(p.muted)
             .group_color(p.text),
     )
