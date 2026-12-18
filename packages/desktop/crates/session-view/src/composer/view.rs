@@ -188,6 +188,9 @@ fn prompt_field_face(p: &Pal, spec: PromptFieldSpec<'_>) -> El {
         .key("prompt")
         .label_static(opencode_i18n::t!("ui.promptInput.label"))
         .landmark_entry();
+    if !spec.shell && !spec.edit.is_composing() && !spec.edit.text.is_empty() {
+        prompt = decorate_prompt(prompt, &spec.edit.text, p);
+    }
     if spec.assistive {
         if !spec.shell {
             prompt = prompt
@@ -226,6 +229,30 @@ fn prompt_field_face(p: &Pal, spec: PromptFieldSpec<'_>) -> El {
         .selection_style(p.field_selection)
         .spellcheck(spec.spellcheck)
         .enter_key_hint(prompt_enter_key_hint())
+}
+
+/// Style source ranges without rewriting the editor buffer or its selection offsets.
+fn decorate_prompt(field: El, src: &str, p: &Pal) -> El {
+    use rune::Span;
+    use rune_markdown::{Event, Tag};
+
+    let mut spans = Vec::new();
+    let mut strikes = Vec::new();
+    for (event, range) in crate::media::parse::markdown_parser(src).into_offset_iter() {
+        let span = Span::new(range.start, range.end);
+        spans.push(match event {
+            Event::Start(Tag::Strong | Tag::Heading { .. }) => span.bold(),
+            Event::Start(Tag::Emphasis) => span.italic(),
+            Event::Start(Tag::Strikethrough) => {
+                strikes.push((range.start, range.end, Some(p.muted)));
+                span.color(p.muted)
+            }
+            Event::Start(Tag::Link { .. }) => span.color(p.accent).underline(p.accent),
+            Event::Code(_) | Event::Start(Tag::CodeBlock(_)) => span.mono().bg(p.inline_code_bg, 0.0),
+            _ => continue,
+        });
+    }
+    field.spans(spans).strikes(strikes)
 }
 
 #[inline(never)]
