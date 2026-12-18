@@ -16,7 +16,7 @@ use gutter::{StackKey, band_gutter_overlay, gutter_base, gutter_hitbox, line_may
 use super::pose::PoseRoute;
 use super::state::{CodeDocState, Content, FileLineSelection, FileMatch};
 use crate::notes::{Handoff, LineNotes, LineRange};
-use crate::{CodeLook, EDGE_FADE, LINE_H, TraceHooks, expand_tabs};
+use crate::{CodeLook, EDGE_FADE, TraceHooks, expand_tabs};
 
 const INSTANT: Anim = Anim::INSTANT;
 /// Hard UTF-8 byte ceiling shaped per visual line in `code_col_base` so multi-megabyte minified
@@ -171,9 +171,9 @@ impl<S: 'static> CodeViewer<S> {
         let bands = count.div_ceil(crate::prepared::BAND_LINES as usize);
         let (build_inner, vis_get, vis_mut) = (inner.clone(), inner.v.get.clone(), inner.v.get_mut.clone());
         let list = list
-            .virtual_rows_key_with(bands, LINE_H * crate::prepared::BAND_LINES as f32, move |s: &S, b, emit| key_get(s).emit_band_key(b, emit), move |s: &S, b| build_inner.band(s, b))
+            .virtual_rows_key_with(bands, crate::line_h() * crate::prepared::BAND_LINES as f32, move |s: &S, b, emit| key_get(s).emit_band_key(b, emit), move |s: &S, b| build_inner.band(s, b))
             .virtual_overscan(0.5, 0.25)
-            .virtual_rows_version((st.keys_rev, sticky_x, a11y_active, st.web_syntax_version()))
+            .virtual_rows_version((st.keys_rev, sticky_x, a11y_active, st.web_syntax_version(), inner.look.version))
             .on_visible_rows(move |s: &mut S, range| {
                 if !vis_get(s).on_visible_bands(range) { return false; }
                 let d = vis_mut(s);
@@ -753,7 +753,7 @@ impl<S: 'static> Inner<S> {
 
         let mut line = row()
             .w_full()
-            .min_h(LINE_H)
+            .min_h(crate::line_h())
             .items_start()
             .fill(fill)
             .role("listitem")

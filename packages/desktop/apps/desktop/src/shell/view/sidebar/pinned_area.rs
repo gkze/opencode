@@ -180,7 +180,7 @@ pub(crate) fn vertical(s: &App, p: &Pal, divider: bool) -> Option<El> {
 
 #[derive(Clone, Copy)]
 struct VerticalPinCtx<'a> {
-    pal_key: (usize, u64, bool, bool, bool, u16),
+    pal_key: (usize, u64, bool, bool, bool, u32),
     icons_ver: (u64, u64),
     scale_bits: u32,
     locale_id: &'static str,

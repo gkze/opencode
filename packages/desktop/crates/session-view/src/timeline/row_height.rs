@@ -24,10 +24,10 @@ const ESTIMATE_MAX_BYTES: usize = 16_384;
 // Conservative per-line floors (pt), strictly below actual typography:
 // prose `MD` 22.4 / `MD_H` 21.0..25.5 (>= 19.0 pt after `prose_bottom_trim`),
 // code `CODE` 20.0 (+24 pad omitted), table header 34.0 / body 36.0, bubble `BUBBLE` 21.0 (+16 pad).
-const PROSE_LINE_H: f32 = 18.0;
-const CODE_LINE_H: f32 = 18.0;
-const TABLE_ROW_H: f32 = 18.0;
-const USER_LINE_H: f32 = 19.0;
+const PROSE_LINE_H: f32 = 12.0;
+const CODE_LINE_H: f32 = 12.0;
+const TABLE_ROW_H: f32 = 12.0;
+const USER_LINE_H: f32 = 12.0;
 const USER_PAD_Y: f32 = 12.0;
 /// Strictly below the real folded user-bubble height (`8 * 21 + 26 toggle + 16 pad = 210 pt`).
 const USER_FOLDED_CAP: f32 = (crate::fold::SHOW as f32) * USER_LINE_H + 20.0;

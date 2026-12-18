@@ -6,7 +6,7 @@ use std::rc::Rc;
 use rune::{Align, Color, ColorSpan, El, col, el, memo, row, text};
 
 use super::super::state::CodeDocState;
-use crate::{CodeLook, LINE_H};
+use crate::CodeLook;
 
 /// Fixed-capacity UTF-8 stack buffer (`<= 24` bytes, `Copy`) avoiding per-line heap `String`
 /// formatting for `"cr{lid}"`, `"cl{n}"`, decimal line numbers, and `"source:0:file:{n}"`.
@@ -92,7 +92,7 @@ pub(super) fn gutter_base(
         .key("gutter")
         .a11y_hidden()
         .w(l.number_w(st.digits()))
-        .min_h(LINE_H)
+        .min_h(crate::line_h())
         .self_stretch()
         .pr(l.adv)
         .justify_end()
@@ -117,7 +117,7 @@ pub(super) fn gutter_hitbox(l: &CodeLook, st: &CodeDocState, fill: Color, sticky
     let mut gutter = el()
         .key("gutter")
         .w(l.number_w(st.digits()))
-        .min_h(LINE_H)
+        .min_h(crate::line_h())
         .self_stretch()
         .fill(fill);
     if sticky_x {
@@ -185,7 +185,7 @@ pub(super) fn band_gutter_overlay(
             let mut overlay = col()
                 .absolute(0.0, 0.0)
                 .w(l.number_w(digits))
-                .h(count as f32 * LINE_H)
+                .h(count as f32 * crate::line_h())
                 .pr(l.adv)
                 .inert()
                 .child(nums);
