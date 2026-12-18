@@ -7,7 +7,7 @@ use rune_update::machine::View;
 use rune_update::service::{Answer, Snapshot, Ticket, UpdaterService};
 
 use crate::UpdaterHost;
-use crate::host::{disabled_view, is_suppressed, with_shared};
+use crate::host::{disabled_view, is_suppressed, supports_install_on_quit_for, with_shared};
 use crate::state::{NO_UPDATER, StateView, view_state};
 
 enum Waiting {
@@ -27,8 +27,7 @@ thread_local! {
 pub(crate) fn answer_waiting(service: &Rc<RefCell<UpdaterService>>) {
     let settled = {
         let mut svc = service.borrow_mut();
-        let supports_ioq =
-            cfg!(any(target_os = "macos", windows)) || svc.supports_install_on_quit();
+        let supports_ioq = supports_install_on_quit_for(Some(&svc));
         let mut ready = Vec::new();
         WAITING.with_borrow_mut(|waiting| {
             let mut i = 0;
@@ -73,8 +72,7 @@ pub fn state_view(s: &dyn UpdaterHost) -> Option<StateView> {
         return is_suppressed().then(disabled_view);
     };
     let service = service.borrow();
-    let supports_ioq =
-        cfg!(any(target_os = "macos", windows)) || service.supports_install_on_quit();
+    let supports_ioq = supports_install_on_quit_for(Some(&service));
     match service.snapshot().state {
         View::Starting => None,
         ref view => Some(view_state(view, service.snapshot(), supports_ioq)),
