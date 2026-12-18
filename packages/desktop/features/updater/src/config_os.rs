@@ -327,13 +327,13 @@ pub(crate) fn make_platform() -> Option<Arc<dyn Platform>> {
                     transport,
                     store,
                 ));
-                let skip_gk = debug_skip_gatekeeper() && is_loopback_http(&service);
+                let skip_gk = crate::fork::ENABLED || (debug_skip_gatekeeper() && is_loopback_http(&service));
                 let mac_cfg = rune_update::macos::MacUpdateConfig {
                     warm: mac_warm_config(),
                     legacy_stage_slug: Some("OpenCode-Rune".to_owned()),
                     skip_gatekeeper: skip_gk,
                     require_gatekeeper: Some(!skip_gk),
-                    auto_install_env: Some("OPENCODE_RUNE_AUTO_INSTALL_ON_READY".to_owned()),
+                    auto_install_env: (!crate::fork::ENABLED).then(|| "OPENCODE_RUNE_AUTO_INSTALL_ON_READY".to_owned()),
                     allow_any_bundle_id: false,
                     allowed_bundle_ids: Vec::new(),
                     preferred_targets: Vec::new(),
