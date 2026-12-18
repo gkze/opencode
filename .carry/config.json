@@ -50,18 +50,6 @@
       ]
     },
     {
-      "id": "nix-direnv",
-      "branch": "rune-direnv",
-      "description": "chore(nix): load development shell with direnv",
-      "verify": [
-        [
-          "bash",
-          "-n",
-          ".envrc"
-        ]
-      ]
-    },
-    {
       "id": "hoisted-linker",
       "branch": "rune-hoisted",
       "description": "fix(build): install with the hoisted linker",
