@@ -50,21 +50,9 @@
       ]
     },
     {
-      "id": "hoisted-linker",
-      "branch": "rune-hoisted",
-      "description": "fix(build): install with the hoisted linker",
-      "verify": [
-        [
-          "bun",
-          "install",
-          "--frozen-lockfile"
-        ]
-      ]
-    },
-    {
       "id": "app-typography",
       "branch": "rune-typography",
-      "description": "feat(app): make text size and line height configurable",
+      "description": "feat(desktop): customize message line height with native defaults",
       "requires": [
         "catppuccin-themes"
       ],
@@ -79,10 +67,7 @@
     {
       "id": "composer-markdown",
       "branch": "rune-markdown",
-      "description": "feat(app): render simple markdown in the composer and user messages",
-      "requires": [
-        "app-typography"
-      ],
+      "description": "feat(desktop): style composer source with Rune Markdown",
       "verify": [
         [
           "sh",
@@ -95,9 +80,6 @@
       "id": "fork-release-desktop",
       "branch": "rune-release",
       "description": "feat(release): publish fork distributions, desktop updater, and fork CI",
-      "requires": [
-        "hoisted-linker"
-      ],
       "verify": [
         [
           "bun",
