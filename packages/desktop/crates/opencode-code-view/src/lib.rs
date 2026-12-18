@@ -50,6 +50,10 @@ pub use tabs::{expand_tabs, expand_tabs_color, visual_columns};
 /// Desktop's code row: Pierre's line at session-ui's `--diffs-line-height: 24px`
 /// (`session-ui/src/pierre/index.ts:325`), in its 13 px mono (`--font-size-small`, `:324`).
 pub const LINE_H: f32 = 24.0;
+/// Active code row height, scaled with the user's Monospace font size setting.
+pub fn line_h() -> f32 {
+    opencode_ui::readability::scale_mono_lh(LINE_H)
+}
 pub const HEADER_H: f32 = 33.0;
 /// Desktop's fold separator row (session-ui `[data-separator] { height: 24px }`).
 pub const GAP_H: f32 = 24.0;
@@ -251,10 +255,11 @@ pub type ChunkMap<K> = HashMap<K, std::sync::Arc<HighlightChunk>>;
 /// line numbers walks, since a wrapped line or one with comments under it is taller than its
 /// estimate.
 #[derive(Debug, Default)]
-pub struct RowHeights(std::cell::RefCell<HashMap<String, f32>>);
+pub struct RowHeights(std::cell::RefCell<HashMap<String, f32>>, std::cell::Cell<u32>);
 
 impl RowHeights {
     pub fn is_empty(&self) -> bool {
+        self.sync_line_h();
         self.0.borrow().is_empty()
     }
 
@@ -270,16 +275,26 @@ impl RowHeights {
             .fold(table, |acc, k| acc.saturating_add(k.capacity()))
     }
 
+    fn sync_line_h(&self) {
+        let bits = line_h().to_bits();
+        if self.1.get() != bits {
+            self.1.set(bits);
+            clear_shrink_map(&mut self.0.borrow_mut(), 64);
+        }
+    }
+
     pub fn get(&self, key: &str) -> Option<f32> {
+        self.sync_line_h();
         self.0.borrow().get(key).copied()
     }
 
-    /// Records row `key`'s height sparsely: rows matching the default [`LINE_H`] are omitted (or
+    /// Records row `key`'s height sparsely: rows matching the active [`line_h`] are omitted (or
     /// removed when reverting to default), preserving all wrapped and annotated row heights without
     /// allocating entries for plain single-line rows.
     pub fn record(&self, key: &str, h: f32) -> bool {
+        self.sync_line_h();
         let mut map = self.0.borrow_mut();
-        if (h - LINE_H).abs() < 0.25 {
+        if (h - line_h()).abs() < 0.25 {
             let changed = map.remove(key).is_some_and(|old| (old - h).abs() >= 0.25);
             if changed {
                 shrink_map_slack(&mut map, 64);
@@ -319,10 +334,19 @@ impl RowHeights {
 /// recording, line-number drag lookups, and prefix retention across edits allocate zero `"cl{n}"`
 /// `String`s.
 #[derive(Debug, Default)]
-pub struct LineHeights(std::cell::RefCell<HashMap<u32, f32>>);
+pub struct LineHeights(std::cell::RefCell<HashMap<u32, f32>>, std::cell::Cell<u32>);
 
 impl LineHeights {
+    fn sync_line_h(&self) {
+        let bits = line_h().to_bits();
+        if self.1.get() != bits {
+            self.1.set(bits);
+            clear_shrink_map(&mut self.0.borrow_mut(), 64);
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
+        self.sync_line_h();
         self.0.borrow().is_empty()
     }
 
@@ -336,15 +360,17 @@ impl LineHeights {
     }
 
     pub fn get(&self, line: u32) -> Option<f32> {
+        self.sync_line_h();
         self.0.borrow().get(&line).copied()
     }
 
-    /// Records `line`'s height sparsely: rows matching the default [`LINE_H`] are omitted (or
+    /// Records `line`'s height sparsely: rows matching the active [`line_h`] are omitted (or
     /// removed when reverting to default), preserving all wrapped and annotated row heights
     /// without allocating entries for plain single-line rows.
     pub fn record(&self, line: u32, h: f32) -> bool {
+        self.sync_line_h();
         let mut map = self.0.borrow_mut();
-        if (h - LINE_H).abs() < 0.25 {
+        if (h - line_h()).abs() < 0.25 {
             let changed = map.remove(&line).is_some_and(|old| (old - h).abs() >= 0.25);
             if changed {
                 shrink_map_slack(&mut map, 64);

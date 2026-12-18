@@ -50,7 +50,8 @@ fn inline_height_capped(text: &str, font: TextStyle, width: f32, limit: f32) -> 
 
 fn code_block_height(code: &str, width: f32, wrap_code: bool, limit: f32) -> f32 {
     let trimmed = code.trim_end_matches('\n');
-    let lh = CODE.line_px().max(1.0);
+    let code_font = crate::style::code_font();
+    let lh = code_font.line_px().max(1.0);
     let pad_y = USER_MD.code_pad.1 * 2.0 + 1.0;
     let max_lines = if limit.is_finite() {
         ((limit - pad_y).max(0.0) / lh).ceil() as usize + 1
@@ -59,7 +60,7 @@ fn code_block_height(code: &str, width: f32, wrap_code: bool, limit: f32) -> f32
     };
     let cols = if wrap_code {
         let inner_w = (width - USER_MD.code_pad.0 * 2.0 - 1.0).max(1.0);
-        (inner_w / (CODE.size * 0.6).max(1.0)).floor().max(1.0) as usize
+        (inner_w / (code_font.size * 0.6).max(1.0)).floor().max(1.0) as usize
     } else {
         usize::MAX
     };

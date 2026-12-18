@@ -23,7 +23,7 @@ use super::super::sidebar;
 use crate::App;
 
 pub(super) type CellVer = (u64, u64);
-type PalKey = (usize, u64, bool, bool, bool, u16);
+type PalKey = (usize, u64, bool, bool, bool, u32);
 
 pub(super) const CAP: usize = 16;
 

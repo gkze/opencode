@@ -16,7 +16,7 @@ mod find;
 pub use crate::prepared::Prepared;
 use crate::prepared::{BAND_LINES, LineIds, Prior, fresh_line_ids};
 use crate::{
-    CHUNK_LINES, ChunkMap, HighlightChunk, KeyMatch, LINE_H, LineHeights, SourceLines,
+    CHUNK_LINES, ChunkMap, HighlightChunk, KeyMatch, LineHeights, SourceLines,
     lang_for_path,
 };
 
@@ -461,7 +461,7 @@ impl CodeDocState {
         }
         let last = self.lines();
         let mut at = start_line.clamp(1, last);
-        let height = |n: u32| self.heights.get(n).unwrap_or(LINE_H);
+        let height = |n: u32| self.heights.get(n).unwrap_or_else(crate::line_h);
         while dy < 0.0 && at > 1 {
             at -= 1;
             dy += height(at);
@@ -510,7 +510,7 @@ impl CodeDocState {
         }
         let top_line = clamped.saturating_sub(3).max(1);
         tx.instant();
-        tx.scroll_to_y(scroll_key.to_owned(), (top_line - 1) as f32 * LINE_H);
+        tx.scroll_to_y(scroll_key.to_owned(), (top_line - 1) as f32 * crate::line_h());
     }
 
     /// [`Self::scroll_to_line`] at `start`, selecting `start..=end`.

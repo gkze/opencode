@@ -26,7 +26,7 @@ use super::diff_cache::{DiffLineHighlights, GapSpan, Item, PlanKey, PlanWeights,
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{CODE, UI, readable};
+use crate::style::{UI, readable};
 
 static EXPAND_GAP: Icon = Icon {
     name: "timeline-diff-expand-gap",
@@ -153,20 +153,21 @@ fn line_a11y_label(kind: LineKind, plain_add: bool, number: Option<u32>, code: &
 }
 
 thread_local! {
-    static CODE_CH: std::cell::Cell<(u64, f32)> = const { std::cell::Cell::new((u64::MAX, 0.0)) };
+    static CODE_CH: std::cell::Cell<(u64, u32, f32)> = const { std::cell::Cell::new((u64::MAX, 0, 0.0)) };
 }
 
 fn code_ch(font: rune::TextStyle) -> f32 {
     let ep = rune::text::font_epoch();
+    let sb = font.size.to_bits();
     CODE_CH.with(|c| {
-        let (e, w) = c.get();
-        if e == ep { w } else { let w = rune::text::measure("0", &[], font, None).0; c.set((ep, w)); w }
+        let (e, s, w) = c.get();
+        if e == ep && s == sb { w } else { let w = rune::text::measure("0", &[], font, None).0; c.set((ep, sb, w)); w }
     })
 }
 
 impl Look {
     fn new(p: &Pal, fd: &FileDiff, plain_add: bool, lang: Option<&str>, assistive: bool) -> Look {
-        let font = CODE.lh(ROW);
+        let font = crate::style::code_font().lh(opencode_ui::readability::scale_mono_lh(ROW));
         let ch = code_ch(font);
         let most = fd.last_line().max(1);
         // Numbers sit 2ch in (room for the bar), right-aligned in at least 3ch; code starts 2ch on.
