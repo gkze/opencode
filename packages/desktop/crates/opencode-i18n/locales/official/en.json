@@ -1886,6 +1886,8 @@
   "settings.appearance.row.tabs.title": "Tabs",
   "settings.appearance.row.tabs.vertical": "Vertical",
   "settings.appearance.row.zoom.description": "Make text and controls larger across the app",
+  "settings.appearance.row.lineHeight.title": "Line height",
+  "settings.appearance.row.lineHeight.description": "Set the spacing between lines in messages and the composer.",
   "settings.appearance.row.zoom.title": "Zoom",
   "settings.appearance.theme.clear": "Clear filter",
   "settings.appearance.theme.search": "Search themes",

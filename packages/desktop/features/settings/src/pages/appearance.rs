@@ -337,6 +337,20 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
             ),
         ),
         (
+            "settings-line-height",
+            setting(p, "settings-line-height", t!("settings.appearance.row.lineHeight.title"),
+                t!("settings.appearance.row.lineHeight.description"),
+                select(s, p, "settings-line-height-select", t!("settings.appearance.row.lineHeight.title"),
+                    std::iter::once(("default".to_owned(), t!("common.default").to_string()))
+                        .chain(crate::LineHeight::choices().map(|h| (h.ratio().to_string(), format!("{:.1}", h.ratio()))))
+                        .collect(),
+                    &st.line_height.map_or_else(|| "default".to_owned(), |h| h.ratio().to_string()), |s, id, tx| {
+                        tx.instant();
+                        let height = id.parse().ok().map(crate::LineHeight::from_ratio);
+                        crate::change_settings(s, |x| x.line_height = height);
+                    })),
+        ),
+        (
             "settings-zoom",
             setting(
                 p,
