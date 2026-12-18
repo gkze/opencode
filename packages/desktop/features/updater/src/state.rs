@@ -53,7 +53,7 @@ impl StateView {
             bytes_downloaded: None,
             total_bytes: None,
             staging_version: None,
-            supports_install_on_quit: cfg!(any(target_os = "macos", windows)),
+            supports_install_on_quit: crate::host::supports_install_on_quit_for(None),
         }
     }
 }
