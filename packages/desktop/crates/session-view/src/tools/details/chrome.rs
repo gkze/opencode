@@ -15,7 +15,7 @@ use super::{
 use crate::focus::FocusExt;
 use crate::palette::{Elevate as _, Pal};
 use crate::scroller::{border_width, device_scale};
-use crate::style::{TOOL_CODE, activity_ring_sized};
+use crate::style::{activity_ring_sized, tool_code_font};
 use opencode_kit::model::ToolStatus;
 
 pub(super) struct SheetSize {
@@ -30,7 +30,7 @@ pub(super) struct SheetSize {
 struct CharWidths {
     font_epoch: u64,
     scale_bits: u32,
-    readability: u16,
+    readability: u32,
     code_font: TextStyle,
     gutter_font: TextStyle,
     ch: f32,
@@ -239,9 +239,9 @@ fn header_frame(p: &Pal, sp: &SheetPal, d: &Details, close_btn: El) -> El {
     let named = calls::named(&d.calls).map(|c| {
         let ink = if c.failed { p.danger } else { p.muted };
         let mut call = row().key("named-call").gap(8.0).center_y().shrink().min_w(0.0)
-            .child(text(c.tool.to_string()).font(TOOL_CODE).color(ink));
+            .child(text(c.tool.to_string()).font(tool_code_font()).color(ink));
         if let Some(t) = c.title.as_deref() {
-            call = call.child(text(t.to_owned()).font(TOOL_CODE).color(if c.failed { p.danger } else { p.faint }).truncate_fade().shrink().min_w(0.0));
+            call = call.child(text(t.to_owned()).font(tool_code_font()).color(if c.failed { p.danger } else { p.faint }).truncate_fade().shrink().min_w(0.0));
         }
         call
     });

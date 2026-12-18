@@ -8,7 +8,7 @@ use super::{Call, file_name, files_count, relative};
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{TOOL_CODE, UI, arrow, readable};
+use crate::style::{UI, arrow, readable, tool_code_font};
 
 /// The card of failed call `c` in session `session`, among a turn's rows: its 24 pt trigger
 /// (`tool-error-card.css`) in a 28 pt line, the rest of the 12 pt between Desktop's tool rows
@@ -33,7 +33,7 @@ pub(super) fn card_in<S: TimelineHost>(s: &S, p: &Pal, session: &str, c: &Call, 
     let id = format!("tool-{}", c.id);
     let title = name(c);
     let shell = matches!(c.name, "shell" | "bash");
-    let sub_font = if shell { TOOL_CODE } else { UI.features("\"tnum\"") };
+    let sub_font = if shell { tool_code_font() } else { UI.features("\"tnum\"") };
     let sub = subtitle(s, session, c);
     let code = super::source_execute_code_action(s, p, session, c);
     // Measured as the shut row lays it out: a subtitle it can't show whole moves into the body.
@@ -104,7 +104,7 @@ pub(super) fn card_in<S: TimelineHost>(s: &S, p: &Pal, session: &str, c: &Call, 
     if let Some(t) = sub.filter(|_| clipped) {
         // `tool-error-card-subtitle`: a plain `overflow-y: auto` box's bar (`tool-error-card.css:117-122`).
         let full = col().w_full().max_h(super::console::MAX_H).mb(4.0);
-        let words = readable(p, text(t).font(if shell { TOOL_CODE } else { UI.lh(20.0) }).color(p.muted).wrap_anywhere()).selection_style(picked).w_full();
+        let words = readable(p, text(t).font(if shell { tool_code_font() } else { UI.lh(20.0) }).color(p.muted).wrap_anywhere()).selection_style(picked).w_full();
         content = content.child(crate::scroller::scroller("subtitle-full").build::<S>(p, full, words));
     }
     let report = if c.summary().from_execute() {
@@ -146,7 +146,7 @@ mod ops {
 #[inline(never)]
 fn shut_width_ops(s: &dyn ops::ErrorOps, session: &str, c: &Call<'_>) -> f32 {
     let sub = subtitle(s, session, c);
-    let font = if matches!(c.name, "shell" | "bash") { TOOL_CODE } else { UI.features("\"tnum\"") };
+    let font = if matches!(c.name, "shell" | "bash") { tool_code_font() } else { UI.features("\"tnum\"") };
     trigger_width(&name(c), sub.as_deref().map(|t| t.lines().next().unwrap_or("")), font)
 }
 

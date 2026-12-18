@@ -23,7 +23,7 @@ use super::console::{capped, console};
 use super::{Call, Ctx, Display, Fold, Press, Trigger, body, output, still, sub_key, trigger, trigger_inner};
 use crate::TimelineHost;
 use crate::palette::Pal;
-use crate::style::{TOOL_CODE, UI, readable};
+use crate::style::{UI, readable, tool_code_font};
 
 fn clean_script_output_cow(raw: &str) -> Cow<'_, str> {
     if raw.trim().is_empty() {
@@ -263,7 +263,7 @@ pub(super) fn error_report<S: TimelineHost>(p: &Pal, message: &str) -> El {
 pub(super) fn report<S: TimelineHost>(p: &Pal, message: &str) -> El {
     let (cause, rest) = super::details::sections(message);
     let words = super::log::error::<S>(p, cause);
-    let logs = rest.map(|l| super::log::visible::<S>(p, l, TOOL_CODE, p.muted, true, 20.0));
+    let logs = rest.map(|l| { let f = tool_code_font(); super::log::visible::<S>(p, l, f, p.muted, true, f.line_px()) });
     trigger_inner::execute_report_frame(words, logs)
 }
 
@@ -281,8 +281,8 @@ fn call_input_box(p: &Pal, knobs: &rune_knobs::Knobs, c: &Call, range: (u32, u32
     for (key, raw_val) in entries {
         let shown = format_raw_input_value(raw_val.get());
         list = list.child(
-            row().w_full().gap(6.0).child(rune::el::text_fmt(format_args!("{key}:")).font(TOOL_CODE).color(p.muted))
-                .child(readable(p, text(shown).font(TOOL_CODE).color(p.text).wrap_anywhere()).shrink().min_w(0.0)),
+            row().w_full().gap(6.0).child(rune::el::text_fmt(format_args!("{key}:")).font(tool_code_font()).color(p.muted))
+                .child(readable(p, text(shown).font(tool_code_font()).color(p.text).wrap_anywhere()).shrink().min_w(0.0)),
         );
     }
     Some(crate::disclosure::reveal(
