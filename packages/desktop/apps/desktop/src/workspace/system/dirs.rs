@@ -55,6 +55,7 @@ fn release_id() -> &'static str {
 }
 
 fn pr_id() -> String {
+    if option_env!("OPENCODE_FORK") == Some("1") { return format!("{APP_ID}.gkze"); }
     let pr = option_env!("OPENCODE_RUNE_BUNDLE_ID").and_then(|id| {
         id.strip_prefix("ai.opencode.desktop.pr.")
             .or_else(|| id.strip_prefix("anomaly.opencode-rune.pr."))
@@ -117,13 +118,7 @@ pub fn motion_log() -> Option<PathBuf> {
 pub fn updates() -> Option<PathBuf> {
     let app = app()?;
     #[cfg(target_os = "macos")]
-    let cache = {
-        let bundle = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
-            Some("beta") => "anomaly.opencode-rune.beta",
-            _ => opencode_feature_updater::mac::TEAM_BUNDLE_ID,
-        };
-        app.sibling(bundle).cache().join("Updates")
-    };
+    let cache = app.sibling(opencode_feature_updater::mac::TEAM_BUNDLE_ID).cache().join("Updates");
     #[cfg(not(target_os = "macos"))]
     let cache = app.cache().join("Updates");
     Some(cache)
@@ -138,7 +133,9 @@ pub fn updates() -> Option<PathBuf> {
 ///   `perf/launch.bench.ts`, which places its fixture under `config/ai.opencode.desktop`).
 pub fn official() -> Vec<PathBuf> {
     let Some(app) = app() else { return Vec::new() };
-    let names: &[&str] = if app.is_rooted() || cfg!(debug_assertions) {
+    let names: &[&str] = if option_env!("OPENCODE_FORK") == Some("1") {
+        &["io.github.gkze.opencode"]
+    } else if app.is_rooted() || cfg!(debug_assertions) {
         &["ai.opencode.desktop.dev", "ai.opencode.desktop"]
     } else {
         match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
