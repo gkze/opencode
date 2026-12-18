@@ -101,6 +101,48 @@ impl LookSource {
     }
 }
 
+/// Leading in tenths, encoded in bits 12..16 of `stamp()` as `offset + 1` (0 preserves native metrics).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LineHeight(u8);
+
+impl LineHeight {
+    const MIN: u8 = 12;
+    const MAX: u8 = 24;
+
+    pub fn choices() -> impl Iterator<Item = Self> {
+        (Self::MIN..=Self::MAX).map(Self)
+    }
+
+    pub fn from_ratio(ratio: f64) -> Option<Self> {
+        if !ratio.is_finite() {
+            return None;
+        }
+        Some(Self(((ratio * 10.0).round() as u8).clamp(Self::MIN, Self::MAX)))
+    }
+
+    pub fn ratio(self) -> f64 {
+        f64::from(self.0) / 10.0
+    }
+}
+
+const _: () = assert!(LineHeight::MAX - LineHeight::MIN < 15);
+
+/// Canonical prose and monospace font-size bounds in px (`settings.v3` -> `appearance.fontSize`).
+pub const FONT_SIZE_DEFAULT: u16 = 14;
+pub const FONT_SIZE_MIN: u16 = 10;
+pub const FONT_SIZE_MAX: u16 = 24;
+const MONO_BASE_PX: f32 = 13.0;
+
+const _: () = assert!(FONT_SIZE_MAX - FONT_SIZE_MIN < 15);
+
+/// Clamps a finite font size in px to `FONT_SIZE_MIN..=FONT_SIZE_MAX`.
+pub fn clamp_font_size(px: f64) -> u16 {
+    if !px.is_finite() {
+        return FONT_SIZE_DEFAULT;
+    }
+    px.round().clamp(f64::from(FONT_SIZE_MIN), f64::from(FONT_SIZE_MAX)) as u16
+}
+
 thread_local! {
     static ACTIVE: Cell<bool> = const { Cell::new(false) };
     /// Whether the active text renderer dilates light stems (e.g. `FontSmoothing::On` / `Windfoil`).
@@ -112,6 +154,68 @@ thread_local! {
     static TABLE_FADE: Cell<TableFade> = const { Cell::new(TableFade::Pt56) };
     static TABLE_COLUMNS: Cell<TableColumns> = const { Cell::new(TableColumns::Proportional) };
     static USER_MARKDOWN: Cell<bool> = const { Cell::new(true) };
+    static LINE_HEIGHT: Cell<Option<LineHeight>> = const { Cell::new(None) };
+    static FONT_SIZE: Cell<u16> = const { Cell::new(FONT_SIZE_DEFAULT) };
+    static MONO_FONT_SIZE: Cell<Option<u16>> = const { Cell::new(None) };
+}
+
+pub fn set_line_height(value: Option<LineHeight>) {
+    LINE_HEIGHT.set(value);
+}
+
+pub fn set_font_size(px: u16) {
+    FONT_SIZE.set(px.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX));
+}
+
+pub fn set_mono_font_size(px: Option<u16>) {
+    MONO_FONT_SIZE.set(px.map(|n| n.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX)));
+}
+
+pub fn mono_font_size() -> Option<u16> {
+    MONO_FONT_SIZE.get()
+}
+
+pub fn prose_scale() -> f32 {
+    let px = FONT_SIZE.get();
+    if px == FONT_SIZE_DEFAULT { 1.0 } else { f32::from(px) / f32::from(FONT_SIZE_DEFAULT) }
+}
+
+pub fn leading(font: rune::TextStyle) -> rune::TextStyle {
+    LINE_HEIGHT.get().map_or(font, |height| font.lh(font.size * height.ratio() as f32))
+}
+
+fn scale_style(font: rune::TextStyle, scale: f32) -> rune::TextStyle {
+    if scale == 1.0 {
+        return font;
+    }
+    let scaled_lh = font.line_px() * scale;
+    rune::TextStyle { size: font.size * scale, ..font }.lh(scaled_lh)
+}
+
+/// Scales a prose text style (body, headings, tables) by the user's Font size setting.
+pub fn scale_prose(font: rune::TextStyle) -> rune::TextStyle {
+    scale_style(font, prose_scale())
+}
+
+/// Scales a prose text style by Font size and applies the user's Line height when set.
+pub fn prose(font: rune::TextStyle) -> rune::TextStyle {
+    leading(scale_prose(font))
+}
+
+/// Scales a monospace text style (13 px baseline) by the user's Monospace font size when set.
+pub fn scale_mono(font: rune::TextStyle) -> rune::TextStyle {
+    let Some(px) = MONO_FONT_SIZE.get() else {
+        return font;
+    };
+    scale_style(font, f32::from(px) / MONO_BASE_PX)
+}
+
+/// Scales a monospace row height (13 px baseline) by the user's Monospace font size when set.
+pub fn scale_mono_lh(base_lh: f32) -> f32 {
+    let Some(px) = MONO_FONT_SIZE.get() else {
+        return base_lh;
+    };
+    (base_lh * f32::from(px) / MONO_BASE_PX).round().max(f32::from(px) + 2.0)
 }
 
 /// Pushes this frame's readability state before `pal()` and view building.
@@ -199,13 +303,16 @@ pub fn user_markdown() -> bool {
 }
 
 /// Compact stamp for memoization tuples (`timeline/mod.rs`, `session.rs`, `composer.rs`).
-pub fn stamp() -> u16 {
-    u16::from(ACTIVE.get())
-        | (u16::from(DILATED.get()) << 1)
-        | ((table_look() as u16) << 2)
-        | ((TABLE_WIDTH.get() as u16) << 5)
-        | (u16::from(TABLE_HUG.get()) << 7)
-        | ((TABLE_FADE.get() as u16) << 8)
-        | (u16::from(USER_MARKDOWN.get()) << 10)
-        | ((TABLE_COLUMNS.get() as u16) << 11)
+pub fn stamp() -> u32 {
+    u32::from(ACTIVE.get())
+        | (u32::from(DILATED.get()) << 1)
+        | ((table_look() as u32) << 2)
+        | ((TABLE_WIDTH.get() as u32) << 5)
+        | (u32::from(TABLE_HUG.get()) << 7)
+        | ((TABLE_FADE.get() as u32) << 8)
+        | (u32::from(USER_MARKDOWN.get()) << 10)
+        | ((TABLE_COLUMNS.get() as u32) << 11)
+        | (LINE_HEIGHT.get().map_or(0, |h| u32::from(h.0 - LineHeight::MIN + 1)) << 12)
+        | (u32::from(FONT_SIZE.get() - FONT_SIZE_MIN) << 16)
+        | (MONO_FONT_SIZE.get().map_or(0, |px| u32::from(px - FONT_SIZE_MIN + 1)) << 20)
 }

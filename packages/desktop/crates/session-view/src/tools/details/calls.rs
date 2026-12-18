@@ -10,7 +10,7 @@ use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
 use crate::scroller::{Bar, native_bar, scroller};
-use crate::style::{INSTANT, TOOL_CODE, UI, readable};
+use crate::style::{INSTANT, UI, readable, tool_code_font};
 
 pub(super) const ROW_H: f32 = 28.0;
 /// Lines up with the fold rows' labels: their padding, chevron and gap.
@@ -87,7 +87,7 @@ pub(super) fn natural_h(calls: &[NamedCall], is_open: &dyn Fn(usize) -> bool) ->
         .filter(|(n, c)| !c.input.is_empty() && is_open(*n))
         .map(|(_, c)| c.input.iter().map(|(_, v)| v.split('\n').count()).sum::<usize>())
         .sum();
-    2.0 * PAD_Y + calls.len() as f32 * ROW_H + open_rows as f32 * TOOL_CODE.line_px()
+    2.0 * PAD_Y + calls.len() as f32 * ROW_H + open_rows as f32 * tool_code_font().line_px()
 }
 
 pub(super) fn list<S: TimelineHost>(s: &S, p: &Pal, sp: &SheetPal, key_prefix: &str, calls: &[NamedCall], max_h: f32) -> El {
@@ -122,7 +122,7 @@ fn call_face(p: &Pal, n: usize, c: &NamedCall, open: bool) -> El {
         line = line.child(el().key("warn").w(14.0).center().child(icon(&rune_theme_opencode::icons::OUTLINE_HEXAGONAL_WARNING, 14.0).color(p.danger).offset(0.0, 1.0)));
     }
     if !open && let Some(sum) = c.summary.as_deref() {
-        let args = text(sum.to_owned()).key("args").font(TOOL_CODE).color(p.muted).truncate_fade().shrink().min_w(0.0);
+        let args = text(sum.to_owned()).key("args").font(tool_code_font()).color(p.muted).truncate_fade().shrink().min_w(0.0);
         line = line.child(if opens { args.group_color(p.text) } else { args });
     }
     if opens {
@@ -137,8 +137,8 @@ fn input_face(p: &Pal, c: &NamedCall) -> El {
     for (k, v) in &c.input {
         fields = fields.child(
             row().w_full().gap(6.0)
-                .child(text(format!("{k}:")).font(TOOL_CODE).color(p.muted))
-                .child(readable(p, text(v.to_string()).font(TOOL_CODE).color(p.text).wrap_anywhere()).shrink().min_w(0.0)),
+                .child(text(format!("{k}:")).font(tool_code_font()).color(p.muted))
+                .child(readable(p, text(v.to_string()).font(tool_code_font()).color(p.text).wrap_anywhere()).shrink().min_w(0.0)),
         );
     }
     fields

@@ -586,7 +586,7 @@ struct PickerWidthKey {
     font_epoch: u64,
     system_fonts: bool,
     scale_bits: u32,
-    readability: u16,
+    readability: u32,
 }
 
 #[inline(never)]

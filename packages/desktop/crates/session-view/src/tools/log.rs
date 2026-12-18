@@ -281,9 +281,11 @@ pub(super) fn rows<S: TimelineHost>(p: &Pal, raw: &str, font: TextStyle, ink: Co
 
 pub(super) fn error<S: TimelineHost>(p: &Pal, raw: &str) -> El {
     let picked = rune::SelectionStyle::new(p.danger_bg).ink(p.text).inactive(p.danger_bg, Some(p.text));
-    render::<S>(p, raw, 20.0, move |p, line| {
-        let words = super::plain::linked::<S>(p, &super::plain::clean(line), crate::style::TOOL_CODE, p.danger);
-        readable(p, words).selection_style(picked).w_full().min_h(20.0)
+    let f = crate::style::tool_code_font();
+    let lh = f.line_px();
+    render::<S>(p, raw, lh, move |p, line| {
+        let words = super::plain::linked::<S>(p, &super::plain::clean(line), f, p.danger);
+        readable(p, words).selection_style(picked).w_full().min_h(lh)
     }).w_full()
 }
 
@@ -308,7 +310,7 @@ fn render<S: TimelineHost>(p: &Pal, raw: &str, height: f32, show: impl Fn(&Pal, 
                 show(&p, slice.strip_suffix('\n').unwrap_or(slice))
             },
         )
-        .virtual_rows_version(0)
+        .virtual_rows_version(opencode_ui::readability::stamp())
         .virtual_rows_append_only()
         .virtual_overscan(0.5, 0.25)
 }

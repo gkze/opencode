@@ -99,7 +99,7 @@ pub fn viewport<S: TimelineHost>(s: &S, session: &str) -> f32 {
 }
 
 const FOLD_THRESHOLD_KEPT: usize = 256;
-type FoldThresholdKey = (u64, usize, [u32; 3], u16, u64, bool);
+type FoldThresholdKey = (u64, usize, [u32; 3], u32, u64, bool);
 
 thread_local! {
     static FOLD_THRESHOLDS: std::cell::RefCell<crate::timeline::lru::SessionLru<FoldThresholdKey, Option<(f32, f32)>, FOLD_THRESHOLD_KEPT>> =

@@ -432,7 +432,7 @@ fn prompt_multiline(edit: &TextEdit, scope: &str, min_editor_h: f32) -> bool {
 fn build_prompt_pad<S: ComposerHost>(s: &S, p: &Pal, scope: &str) -> El {
     let shell = s.composer_shell_mode();
     let prompt_font = if shell {
-        SHELL_PROMPT
+        opencode_ui::readability::scale_mono(SHELL_PROMPT)
     } else {
         crate::style::bubble_font(p.dark)
     };
@@ -531,7 +531,7 @@ fn composer_build<S: ComposerHost>(
     let docked = s.composer_docked_actions() && scope.is_empty();
     let shell = s.composer_shell_mode();
     let prompt_font = if shell {
-        SHELL_PROMPT
+        opencode_ui::readability::scale_mono(SHELL_PROMPT)
     } else {
         crate::style::bubble_font(p.dark)
     };
