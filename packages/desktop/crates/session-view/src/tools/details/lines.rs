@@ -10,7 +10,7 @@ use opencode_ui::virtual_key::format_index_key;
 use rune::{Color, Direction, El, GrowthSpec, Span, Tx, col, el, row, text};
 
 use super::super::diff::{Side, expand_tabs, syntax};
-use super::{CODE_FONT, CODE_PL, CODE_PR, GUTTER_FONT, LINE_H, MAX_SHAPED_LINE_BYTES, OVERSIZED_BANNER_H, PAD_Y};
+use super::{CODE_PL, CODE_PR, MAX_SHAPED_LINE_BYTES, OVERSIZED_BANNER_H, PAD_Y, code_font, gutter_font, line_h};
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
@@ -174,14 +174,15 @@ pub(super) fn gutter_cell(layout: LineLayout, mark: GutterMark) -> Option<El> {
         GutterMark::Number(n) => Some(Cow::Owned(n.to_string())),
         GutterMark::Blank => None,
     };
+    let (lh, cf, gf) = (line_h(), code_font(), gutter_font());
     let mut cell = row()
-        .key("g").w(layout.gutter_w).h(LINE_H).pr(8.0).justify_end().center_y()
+        .key("g").w(layout.gutter_w).h(lh).pr(8.0).justify_end().center_y()
         .fill(layout.rail_bg);
     if layout.sticky_gutter {
         cell = cell.sticky_left(0.0);
     }
     if let Some(s) = label_str {
-        cell = cell.child(align_baseline(text(s.into_owned()).font(GUTTER_FONT).color(layout.num_ink), CODE_FONT, GUTTER_FONT));
+        cell = cell.child(align_baseline(text(s.into_owned()).font(gf).color(layout.num_ink), cf, gf));
     }
     Some(cell.child(el().pin(None, Some(0.0), Some(0.0), Some(0.0)).w(layout.hairline).fill(layout.rail_rule).inert()))
 }
@@ -203,10 +204,11 @@ fn shape_visual_row(
     };
     let (shown, spans) = expand_tabs(slice, spans);
     let base_ink = ink.unwrap_or(p.syntax.parameter);
+    let (lh, cf) = (line_h(), code_font());
     row()
-        .w_full().h(LINE_H).items_start()
+        .w_full().h(lh).items_start()
         .children(gutter_cell(layout, vrow.mark))
-        .child(row().key("c").h(LINE_H).pl(CODE_PL + layout.ch * f32::from(vrow.indent)).pr(CODE_PR).center_y().child(readable(p, text(shown).font(CODE_FONT).color(base_ink).spans(spans).nowrap())))
+        .child(row().key("c").h(lh).pl(CODE_PL + layout.ch * f32::from(vrow.indent)).pr(CODE_PR).center_y().child(readable(p, text(shown).font(cf).color(base_ink).spans(spans).nowrap())))
 }
 
 /// `(physical_lines, visual_rows)` of `raw` as [`build_lines`] lays it out at `wrap` columns.
@@ -308,7 +310,7 @@ mod ops {
 
     use rune::El;
 
-    use super::{LINE_H, VirtualLinesSpec, render_virtual_row};
+    use super::{VirtualLinesSpec, line_h, render_virtual_row};
     use crate::TimelineHost;
 
     pub(super) struct Wire<S>(PhantomData<fn(&S)>);
@@ -327,7 +329,7 @@ mod ops {
         fn attach_virtual_rows(&self, list: El, spec: VirtualLinesSpec) -> El {
             list.virtual_rows_key_with(
                 spec.count,
-                LINE_H,
+                line_h(),
                 |_: &S, idx, emit| opencode_ui::virtual_key::emit_index_key("l-", idx, emit),
                 move |_: &S, idx| render_virtual_row(&spec, idx),
             )
@@ -379,7 +381,7 @@ fn build_lines_inner(wire: &dyn ops::LinesOps, p: &Pal, a: BuildLinesArgs<'_>) -
             list.growth(GrowthSpec::default()),
             VirtualLinesSpec { count, pal: *p, raw: raw_rc, vrows, paint, theme, ink, layout },
         )
-        .virtual_rows_version(())
+        .virtual_rows_version(opencode_ui::readability::stamp())
         .virtual_rows_append_only()
         .virtual_overscan(0.5, 0.25);
     (el, min_w)

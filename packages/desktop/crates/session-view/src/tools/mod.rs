@@ -33,7 +33,7 @@ use rune::{El, col};
 
 use crate::TimelineHost;
 use crate::palette::Pal;
-use crate::style::{TOOL_CODE, UI};
+use crate::style::{UI, tool_code_font};
 
 pub(crate) use console::{
     FinishedShellStamp, MAX_H as CONSOLE_MAX_H, ResolvedShellOutput, current_output,
@@ -102,7 +102,7 @@ pub use trigger_inner::{Press, Trigger, body, still};
 pub(super) use trigger_inner::action_line;
 
 pub(crate) fn preview_words<S: TimelineHost>(p: &Pal, head: &str) -> El {
-    log::visible::<S>(p, head, TOOL_CODE, p.muted, true, 20.0)
+    let f = tool_code_font(); log::visible::<S>(p, head, f, p.muted, true, f.line_px())
 }
 
 pub(crate) fn raw_output<S: TimelineHost>(s: &S, session: &str, id: &str) -> Option<String> {

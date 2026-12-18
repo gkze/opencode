@@ -16,7 +16,7 @@ use super::script_notice;
 use super::tiles::{self, TileKind, TileOpts, TileState};
 use crate::TimelineHost;
 use crate::palette::Pal;
-use crate::style::{NESTED_GAP, TOOL_CODE, UI, align_baseline, nested_collapsible, readable};
+use crate::style::{NESTED_GAP, UI, align_baseline, nested_collapsible, readable, tool_code_font};
 use crate::tools::{CallActivity, ResolvedShellOutput};
 
 fn non_empty_shell(e: &Event) -> Option<&str> {
@@ -243,7 +243,7 @@ pub(super) fn classic_item<S: TimelineHost>(s: &S, p: &Pal, ids: (&str, &str, &s
     let expandable = is_expandable(e, sr.as_deref());
     let tag = status_tag(e, sr.as_deref());
     let said = said_label(shell, command, tag.as_ref());
-    let line = command_line(p, command, TOOL_CODE, expandable);
+    let line = command_line(p, command, tool_code_font(), expandable);
     let tag_el = tag.as_ref().map(|(w, danger)| super::tag(p, w, *danger));
     if !expandable {
         let mut key_buf = [0u8; 32];

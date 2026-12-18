@@ -95,7 +95,11 @@ impl<S: ComposerHost> ComposerOps for S {
 #[inline(never)]
 pub(super) fn prep_prompt_pad_inner<'a>(s: &'a dyn ComposerOps, p: &Pal, scope: &str) -> PromptPadPrep<'a> {
     let shell = s.composer_shell_mode();
-    let prompt_font = if shell { SHELL_PROMPT } else { crate::style::bubble_font(p.dark) };
+    let prompt_font = if shell {
+        opencode_ui::readability::scale_mono(SHELL_PROMPT)
+    } else {
+        crate::style::bubble_font(p.dark)
+    };
     let min_editor_h = editor_min_h(prompt_font);
     let edit = s.composer_edit();
     let fade = s.composer_held_height().is_some() || prompt_multiline(edit, scope, min_editor_h);
@@ -218,7 +222,7 @@ pub(super) fn composer_build_inner(
     let docked = s.composer_docked_actions() && scope.is_empty();
     let shell = s.composer_shell_mode();
     let prompt_font = if shell {
-        SHELL_PROMPT
+        opencode_ui::readability::scale_mono(SHELL_PROMPT)
     } else {
         crate::style::bubble_font(p.dark)
     };

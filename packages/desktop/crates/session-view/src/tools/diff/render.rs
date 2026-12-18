@@ -325,7 +325,7 @@ mod split_bridge {
     use rune::{El, col, el, row, text};
     use rune_kit::diff::FileDiff;
 
-    use super::super::ROW;
+    use super::super::row_h;
     use super::super::band::DiffEntry;
     use super::super::ops::DiffOps;
     use super::super::super::diff_cache::{Item, PreparedDiff, file_gaps};
@@ -477,10 +477,11 @@ mod split_bridge {
         assistive: bool,
         state: DiffRenderLoadState,
     ) -> El {
+        let rh = row_h();
         let mut header = row()
             .key("hdr")
             .w_full()
-            .h(ROW)
+            .h(rh)
             .px(12.0)
             .gap(8.0)
             .center_y()
@@ -502,7 +503,7 @@ mod split_bridge {
             DiffRenderLoadState::Idle | DiffRenderLoadState::Loading | DiffRenderLoadState::Ready => header
                 .child(text(opencode_i18n::t!("common.loading")).key("status").font(UI).color(p.faint)),
         };
-        let min_h = if failed { ROW } else { (est_rows as f32) * ROW };
+        let min_h = if failed { rh } else { (est_rows as f32) * rh };
         let mut out = col().w_full().min_h(min_h).fill(p.code_bg).child(header);
         if !failed {
             const BARS: [(&str, f32); 5] = [
@@ -518,7 +519,7 @@ mod split_bridge {
                     row()
                         .key(key)
                         .w_full()
-                        .h(ROW)
+                        .h(rh)
                         .px(12.0)
                         .center_y()
                         .child(el().w(w).shrink().min_w(0.0).h(10.0).radius(4.0).fill(bar_color)),

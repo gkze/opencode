@@ -19,7 +19,6 @@ use super::log::Excerpt;
 use crate::TimelineHost;
 use crate::palette::Pal;
 use crate::scroller::GUTTER as BAR_GUTTER;
-use crate::style::CODE;
 
 mod calls;
 mod chrome;
@@ -54,8 +53,9 @@ const MAX_SHAPED_LINE_BYTES: usize = 4096;
 const TEXT_IN_JSON_CHARS: usize = 60;
 const TITLE_FONT: TextStyle = TextStyle::new(13.5, 530.0).lh(18.0).tracking(-0.08);
 const STATUS_FONT: TextStyle = TextStyle::new(12.0, 530.0).lh(16.0);
-const CODE_FONT: TextStyle = CODE.lh(LINE_H);
-const GUTTER_FONT: TextStyle = TextStyle::new(12.0, 440.0).mono().lh(LINE_H);
+fn line_h() -> f32 { opencode_ui::readability::scale_mono_lh(LINE_H) }
+fn code_font() -> TextStyle { crate::style::code_font().lh(line_h()) }
+fn gutter_font() -> TextStyle { opencode_ui::readability::scale_mono(TextStyle::new(12.0, 440.0).mono()).lh(line_h()) }
 
 /// The key in [`TimelineHost::expanded`] that holds the dialog open on call `id` of `session`.
 pub fn key(session: &str, id: &str) -> String {

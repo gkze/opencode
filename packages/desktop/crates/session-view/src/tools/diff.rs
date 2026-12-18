@@ -27,7 +27,7 @@ use super::diff_cache::{DiffLineHighlights, GapSpan, Item, PreparedDiff, file_ga
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{CODE, UI, readable};
+use crate::style::{UI, readable};
 
 static EXPAND_GAP: Icon = Icon {
     name: "timeline-diff-expand-gap",
@@ -84,6 +84,7 @@ pub(super) fn parse_patch(path: &str, added: bool, deleted: bool, patch: &str) -
 
 /// Pierre's row height (`--diffs-line-height`).
 pub(super) const ROW: f32 = 24.0;
+pub(super) fn row_h() -> f32 { opencode_ui::readability::scale_mono_lh(ROW) }
 /// Pierre's tab size (`--diffs-tab-size`).
 const TAB: &str = "  ";
 
@@ -134,6 +135,7 @@ struct Look {
     p: Pal,
     theme: SyntaxTheme,
     font: rune::TextStyle,
+    row_h: f32,
     ch: f32,
     digits: usize,
     numbers: f32,
@@ -154,20 +156,22 @@ fn line_a11y_label(kind: LineKind, plain_add: bool, number: Option<u32>, code: &
 }
 
 thread_local! {
-    static CODE_CH: std::cell::Cell<(u64, f32)> = const { std::cell::Cell::new((u64::MAX, 0.0)) };
+    static CODE_CH: std::cell::Cell<(u64, u32, f32)> = const { std::cell::Cell::new((u64::MAX, 0, 0.0)) };
 }
 
 fn code_ch(font: rune::TextStyle) -> f32 {
     let ep = rune::text::font_epoch();
+    let sb = font.size.to_bits();
     CODE_CH.with(|c| {
-        let (e, w) = c.get();
-        if e == ep { w } else { let w = rune::text::measure("0", &[], font, None).0; c.set((ep, w)); w }
+        let (e, s, w) = c.get();
+        if e == ep && s == sb { w } else { let w = rune::text::measure("0", &[], font, None).0; c.set((ep, sb, w)); w }
     })
 }
 
 impl Look {
     fn new(p: &Pal, fd: &FileDiff, plain_add: bool, lang: Option<&str>, assistive: bool) -> Look {
-        let font = CODE.lh(ROW);
+        let row_h = row_h();
+        let font = crate::style::code_font().lh(row_h);
         let ch = code_ch(font);
         let most = fd.last_line().max(1);
         // Numbers sit 2ch in (room for the bar), right-aligned in at least 3ch; code starts 2ch on.
@@ -179,6 +183,7 @@ impl Look {
             p: *p,
             theme,
             font,
+            row_h,
             ch,
             digits,
             numbers,
@@ -217,12 +222,12 @@ impl Look {
         };
         let mut num_buf = [0u8; 16];
         let num_str = number.map_or("", |n| fmt_line_no(n, &mut num_buf));
-        let mut gutter = row().key("n").w(self.numbers).h(ROW).justify_end().center_y()
+        let mut gutter = row().key("n").w(self.numbers).h(self.row_h).justify_end().center_y()
             .child(text(num_str).font(font).color(ink));
         if self.assistive { gutter = gutter.a11y_hidden(); }
         let mut line = row()
             .w_full()
-            .min_h(ROW)
+            .min_h(self.row_h)
             .items_start()
             .child(gutter)
             .child(readable(p, code_txt).grow(1.0).min_w(0.0).pl(2.0 * ch).pr(ch));
@@ -263,12 +268,12 @@ impl Look {
         };
         let mut num_buf = [0u8; 16];
         let num_str = number.map_or("", |n| fmt_line_no(n, &mut num_buf));
-        let mut gutter = row().key("n").w(self.numbers).h(ROW).justify_end().center_y()
+        let mut gutter = row().key("n").w(self.numbers).h(self.row_h).justify_end().center_y()
             .child(text(num_str).font(font).color(p.faint));
         if self.assistive { gutter = gutter.a11y_hidden(); }
         let line = row()
             .w_full()
-            .min_h(ROW)
+            .min_h(self.row_h)
             .items_start()
             .child(gutter)
             .child(readable(p, code_txt).grow(1.0).min_w(0.0).pl(2.0 * ch).pr(ch))
@@ -290,7 +295,7 @@ impl Look {
         };
         row()
             .w_full()
-            .h(ROW)
+            .h(self.row_h)
             .center_y()
             .fill(p.diff.separator)
             .hover(p.diff.hover)
@@ -302,12 +307,12 @@ impl Look {
                 tx.instant(); let sid = s.active_session_id().map(str::to_owned);
                 if expanded { s.expanded_mut().remove_for(sid.as_deref(), &gap_key); } else { s.expanded_mut().insert_for(sid.as_deref(), gap_key.clone()); }
             })
-            .child(row().key("n").w(self.numbers).h(ROW).center().child(icon(glyph, 14.0).color(p.faint)))
-            .child(text(shown).key("words").font(UI.lh(ROW)).color(p.faint).pl(2.0 * self.ch).pr(self.ch))
+            .child(row().key("n").w(self.numbers).h(self.row_h).center().child(icon(glyph, 14.0).color(p.faint)))
+            .child(text(shown).key("words").font(UI.lh(self.row_h)).color(p.faint).pl(2.0 * self.ch).pr(self.ch))
     }
 
     fn separator_el(&self) -> El {
-        el().w_full().h(ROW).fill(self.p.diff.separator)
+        el().w_full().h(self.row_h).fill(self.p.diff.separator)
     }
 }
 
@@ -454,7 +459,8 @@ fn virtual_view<S: TimelineHost>(a: render::VirtualViewArgs) -> El {
     let count = entries.len();
     let patch_hash = rows.prepared.rows_version();
     let a11y_locale = look.assistive.then(|| opencode_i18n::locale().id());
-    let version = (patch_hash, scope, rows.expand_stamp, look.assistive, a11y_locale, max_cols, bottom_r.to_bits());
+    let row_h = look.row_h;
+    let version = (patch_hash, scope, rows.expand_stamp, look.assistive, a11y_locale, max_cols, bottom_r.to_bits(), row_h.to_bits());
     let cfg = render::VirtualRowCfg {
         last_idx: count.saturating_sub(1),
         patch_hash,
@@ -470,7 +476,7 @@ fn virtual_view<S: TimelineHost>(a: render::VirtualViewArgs) -> El {
     out.growth(rune::GrowthSpec::default())
         .virtual_rows_key_with(
             count,
-            ROW,
+            row_h,
             move |_: &S, i, emit| render::emit_virtual_key(&keys_prepared, keys_expanded.as_deref(), &keys_entries, i, emit),
             move |_: &S, i| render::build_virtual_row(
                 &render::VirtualRowCtx { look: &look, fd: &fd, rows: &rows, entries: &entries, gap_prefix: &gap_prefix, cfg },
@@ -480,7 +486,7 @@ fn virtual_view<S: TimelineHost>(a: render::VirtualViewArgs) -> El {
         )
         .virtual_rows_version(version)
         .virtual_row_heights(move |_: &S, i| match heights_entries[i] {
-            DiffEntry::Band { len, .. } => Some(len as f32 * ROW),
+            DiffEntry::Band { len, .. } => Some(len as f32 * row_h),
             DiffEntry::Single(_) => None,
         })
         .virtual_row_heights_version(version)

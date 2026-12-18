@@ -23,7 +23,7 @@ use super::{Call, Ctx, Display, Phase, Press, Trigger, body, disclosure, output,
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{INSTANT, TOOL_CODE, readable};
+use crate::style::{INSTANT, readable, tool_code_font};
 
 /// Desktop caps a console, a call's input and an error at 240 px and scrolls the rest.
 pub const MAX_H: f32 = 240.0;
@@ -105,7 +105,7 @@ fn large_output_action_face(p: &Pal, partial: bool) -> El {
 fn large_output_excerpt(p: &Pal, knobs: &rune_knobs::Knobs, out: &str, shutting: bool) -> Option<El> {
     let Excerpt::Ends { first, last, .. } = Excerpt::new(out) else { return None };
     let (head, tail) = (super::plain::clean(first), super::plain::clean(last));
-    let excerpt = readable(p, rune::el::text_fmt(format_args!("{head}\n…\n{tail}")).font(TOOL_CODE).color(p.muted).wrap_anywhere()).key("excerpt").w_full().pt(4.0);
+    let excerpt = readable(p, rune::el::text_fmt(format_args!("{head}\n…\n{tail}")).font(tool_code_font()).color(p.muted).wrap_anywhere()).key("excerpt").w_full().pt(4.0);
     // The size and its action stay; only the excerpt folds away, with top padding inside
     // the slot so a zero-height closing wrapper leaves no flex gap behind.
     Some(crate::disclosure::body_slot(crate::disclosure::reveal(knobs, excerpt), shutting))
@@ -143,8 +143,8 @@ impl CommandFold {
         let dy = if display.open() {
             0.0
         } else {
-            let top = (28.0 - TOOL_CODE.line_px()) * 0.5 + crate::style::baseline_shift(crate::style::UI, TOOL_CODE);
-            top - (28.0 + GAP + crate::scroller::border_width(RING) + PAD_Y)
+            let f = tool_code_font(); let trig = 28.0_f32.max(f.line_px());
+            (trig - f.line_px()) * 0.5 + crate::style::baseline_shift(crate::style::UI, f) - (trig + GAP + crate::scroller::border_width(RING) + PAD_Y)
         };
         Self { dy, motion, display }
     }
@@ -157,7 +157,7 @@ impl CommandFold {
         let end = if virtualized { cmd.floor_char_boundary(VIRTUAL_CHUNK_BYTES.min(cmd.len())) } else { cmd.len() };
         let line = cmd[..end].split('\n').next().unwrap_or_default();
         let head = line.get(..256).filter(|s| s.bytes().all(|b| b.is_ascii_graphic() || b == b' ')).unwrap_or(line);
-        let first = text(head.to_owned()).font(TOOL_CODE).color(p.text).wrap_anywhere();
+        let first = text(head.to_owned()).font(tool_code_font()).color(p.text).wrap_anywhere();
         // Keep the first log row's path without mounting a nested virtual list.
         if virtualized { col().child(first.key("0").w_full()) } else { first }
     }
@@ -173,7 +173,7 @@ impl CommandFold {
             clip = clip.w_full();
             ink = ink.w_full();
         } else {
-            clip = clip.h(TOOL_CODE.line_px());
+            clip = clip.h(tool_code_font().line_px());
             // Ordinary folded rows must not subscribe to their own layout:
             // that rebuilds each virtual row a second time on entry.
             let shutting_virt = self.display.shutting && virtualized;
@@ -211,9 +211,9 @@ impl CommandFold {
     fn words<S: TimelineHost>(self, p: &Pal, id: &str, cmd: &str, decorated: bool) -> El {
         let virtualized = exceeds_inline_console(cmd);
         let wrapped = || if virtualized {
-            log::rows::<S>(p, cmd, TOOL_CODE, p.text, false, TOOL_CODE.line_px())
+            log::rows::<S>(p, cmd, tool_code_font(), p.text, false, tool_code_font().line_px())
         } else {
-            text(cmd.to_owned()).font(TOOL_CODE).color(p.text).wrap_anywhere()
+            text(cmd.to_owned()).font(tool_code_font()).color(p.text).wrap_anywhere()
         };
         let ink = if self.display.mounted() { wrapped() } else { Self::collapsed_ink(p, cmd, virtualized) };
         let measure_node = (!self.display.open() && self.display.shutting).then(wrapped);
@@ -307,7 +307,7 @@ fn console_shell(p: &Pal, mut stack: El, fold: ConsoleFold, fade: bool) -> El {
         // Fold the viewport and its border to the padded first line while the
         // output is still mounted. Releasing it at rest must change neither height.
         if !f.display.open() {
-            viewport = viewport.h(TOOL_CODE.line_px() + 2.0 * PAD_Y);
+            viewport = viewport.h(tool_code_font().line_px() + 2.0 * PAD_Y);
         }
         viewport = f.shift(viewport.reflow_motion(f.motion), 0.0, f.dy);
         shell = shell.reflow_motion(f.motion);
@@ -550,19 +550,20 @@ fn highlighted_chunk_row(pal: &Pal, text_rc: &str, ends: &[u32], spans: &[Span],
     let slice = &text_rc[begin..end];
     let shown = slice.strip_suffix('\n').unwrap_or(slice);
     let chunk_spans = slice_chunk_spans(spans, begin, begin + shown.len());
-    let line = text(shown.to_owned()).font(TOOL_CODE).color(pal.text).spans(chunk_spans).wrap_anywhere();
-    readable(pal, line).w_full().min_h(20.0)
+    let f = tool_code_font();
+    let line = text(shown.to_owned()).font(f).color(pal.text).spans(chunk_spans).wrap_anywhere();
+    readable(pal, line).w_full().min_h(f.line_px())
 }
 
 fn highlighted_code<S: TimelineHost>(p: &Pal, raw: &str, lang: &'static str, limit: usize) -> El {
     if raw.len() > MAX_SYNTAX_BYTES {
-        return log::visible::<S>(p, raw, TOOL_CODE, p.text, false, 20.0);
+        let f = tool_code_font(); return log::visible::<S>(p, raw, f, p.text, false, f.line_px());
     }
     let trimmed = raw.strip_suffix('\n').unwrap_or(raw);
     let prefix = &trimmed[..trimmed.floor_char_boundary(limit.min(trimmed.len()))];
     let spans = cached_highlight_spans(p, prefix, lang);
     if !exceeds_inline_console(trimmed) {
-        return text(trimmed.to_owned()).font(TOOL_CODE).color(p.text).spans_shared(spans).wrap_anywhere();
+        return text(trimmed.to_owned()).font(tool_code_font()).color(p.text).spans_shared(spans).wrap_anywhere();
     }
     let ends: Rc<[u32]> = chunk_ends(trimmed).into();
     let row_count = ends.len();
@@ -574,11 +575,11 @@ fn highlighted_code<S: TimelineHost>(p: &Pal, raw: &str, lang: &'static str, lim
         .growth(GrowthSpec::default())
         .virtual_rows_key_with(
             row_count,
-            20.0 * VIRTUAL_CHUNK_LINES as f32,
+            tool_code_font().line_px() * VIRTUAL_CHUNK_LINES as f32,
             |_: &S, i, emit| opencode_ui::virtual_key::emit_index_key("", i, emit),
             move |_: &S, i| highlighted_chunk_row(&pal, &text_rc, &ends, &spans, i),
         )
-        .virtual_rows_version(())
+        .virtual_rows_version(opencode_ui::readability::stamp())
         .virtual_rows_append_only()
         .virtual_overscan(0.5, 0.25)
 }
@@ -712,7 +713,8 @@ fn excerpt_card_frame(p: &Pal, bytes: usize, save_btn: Option<El>, body_el: El) 
 }
 
 fn output_view_opt<S: TimelineHost>(p: &Pal, session: &str, id: Option<&str>, raw: &str, shared: Option<Arc<str>>, shell: bool) -> El {
-    let (font, ink, lh) = if shell { (TOOL_CODE, p.muted, 20.0) } else { (crate::style::MD, p.text, 22.4) };
+    let (font, ink) = if shell { (tool_code_font(), p.muted) } else { (crate::style::md_font(p.dark), p.text) };
+    let lh = font.line_px();
     match Excerpt::new(raw) {
         Excerpt::Whole(t) => log::visible_shared::<S>(p, t, shared, font, ink, shell, lh),
         Excerpt::Ends { first, last, bytes } => {

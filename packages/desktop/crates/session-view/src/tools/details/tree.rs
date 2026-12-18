@@ -10,7 +10,7 @@ use rune::{Color, Direction, El, GrowthSpec, Span, col, row, text};
 use serde_json::Value;
 
 use super::lines::{GutterMark, LineLayout, VIRTUAL_LINES, display_cols, gutter_cell, wrap_line};
-use super::{CODE_FONT, CODE_PL, CODE_PR, LINE_H, PAD_Y};
+use super::{CODE_PL, CODE_PR, PAD_Y, code_font, line_h};
 use crate::TimelineHost;
 use crate::palette::Pal;
 use crate::style::readable;
@@ -198,12 +198,13 @@ pub(super) fn build_tree_lines<S: TimelineHost>(p: &Pal, lines: &Rc<[TreeLine]>,
     }
     let (lines, pal) = (Rc::clone(lines), *p);
     // The lines are rebuilt with the prepared details, so their address tells one build from the next.
-    let version = (Rc::as_ptr(&lines).addr(), lines.len(), pal.theme, pal.generation, pal.dark, layout.gutter_w.to_bits());
+    let lh = line_h();
+    let version = (Rc::as_ptr(&lines).addr(), lines.len(), pal.theme, pal.generation, pal.dark, layout.gutter_w.to_bits(), lh.to_bits());
     let el = list
         .growth(GrowthSpec::default())
         .virtual_rows_key_with(
             lines.len(),
-            LINE_H,
+            lh,
             |_: &S, idx, emit| opencode_ui::virtual_key::emit_index_key("l-", idx, emit),
             move |_: &S, idx| tree_row(&pal, &lines[idx], layout),
         )
@@ -231,11 +232,12 @@ fn tree_row(p: &Pal, l: &TreeLine, layout: LineLayout) -> El {
             sp
         })
         .collect();
+    let (lh, cf) = (line_h(), code_font());
     row()
-        .w_full().h(LINE_H).items_start()
+        .w_full().h(lh).items_start()
         .children(gutter_cell(layout, l.mark))
         .child(
-            row().key("c").h(LINE_H).pl(CODE_PL + layout.ch * f32::from(l.indent)).pr(CODE_PR).center_y()
-                .child(readable(p, text(l.text.clone()).font(CODE_FONT).color(p.text).spans(spans).nowrap())),
+            row().key("c").h(lh).pl(CODE_PL + layout.ch * f32::from(l.indent)).pr(CODE_PR).center_y()
+                .child(readable(p, text(l.text.clone()).font(cf).color(p.text).spans(spans).nowrap())),
         )
 }

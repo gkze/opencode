@@ -17,7 +17,7 @@ use super::{
 use crate::TimelineHost;
 use crate::disclosure::Disclosures;
 use crate::palette::Pal;
-use crate::style::TOOL_CODE;
+use crate::style::tool_code_font;
 
 /// Compact stamp of a retained [`ShellFinished`] for O(1) memo invalidation.
 pub(crate) type FinishedShellStamp = (usize, usize, Option<i64>, u8);
@@ -441,10 +441,11 @@ fn shell_console_impl<S: TimelineHost>(
     let mut has_cmd = false;
     if let Some(cmd) = spec.command.filter(|c| !c.is_empty()) {
         has_cmd = true;
+        let font = tool_code_font();
         let words = if exceeds_inline_console(cmd) {
-            log::rows::<S>(p, cmd, TOOL_CODE, p.text, false, TOOL_CODE.line_px())
+            log::rows::<S>(p, cmd, font, p.text, false, font.line_px())
         } else {
-            text(cmd.to_owned()).font(TOOL_CODE).color(p.text).wrap_anywhere()
+            text(cmd.to_owned()).font(font).color(p.text).wrap_anywhere()
         };
         let part = Part {
             name: "command",
@@ -465,7 +466,7 @@ fn shell_console_impl<S: TimelineHost>(
         stack = stack.child(section(s, p, spec.card_id, part, words, copy_output));
     } else if let Some(note) = spec.empty_label.filter(|n| !n.is_empty()) {
         let rule_h = if has_cmd { crate::scroller::border_width(RING) } else { 0.0 };
-        let words = text(note.to_owned()).font(TOOL_CODE).color(p.faint).wrap_anywhere();
+        let words = text(note.to_owned()).font(tool_code_font()).color(p.faint).wrap_anywhere();
         let mut sec = col().key("result").w_full().fill(p.layer1).child(section_text(p, words, rule_h));
         if has_cmd {
             sec = sec.child(el().key("rule").absolute(0.0, 0.0).w_full().h(rule_h).fill(p.border));

@@ -22,11 +22,12 @@ use crate::TimelineHost;
 use crate::diagram::DetailsSplitBridge;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{TOOL_CODE, UI, readable};
+use crate::style::{UI, readable, tool_code_font};
 
 const MAX_LOG_H: f32 = 240.0;
 const SAMPLE_BYTES: usize = 4096;
 const DEFAULT_LINE_H: f32 = 20.0;
+fn default_line_h() -> f32 { opencode_ui::readability::scale_mono_lh(DEFAULT_LINE_H) }
 const SHELL_PAD_Y: f32 = 10.0;
 const SHELL_MIN_H: f32 = 40.0;
 const MAX_FAILED_SEEN: usize = 64;
@@ -340,14 +341,16 @@ pub(super) fn error<S: TimelineHost>(p: &Pal, raw: &str) -> El {
     {
         return (h.error)(p, raw);
     }
+    let font = tool_code_font();
+    let lh = font.line_px();
     if raw.strip_suffix('\n').unwrap_or(raw).is_empty() {
-        return readable(p, text(String::new()).font(TOOL_CODE).color(p.danger))
+        return readable(p, text(String::new()).font(font).color(p.danger))
             .w_full()
-            .min_h(DEFAULT_LINE_H);
+            .min_h(lh);
     }
-    let (lines, est_h) = estimate_log_box(raw, DEFAULT_LINE_H);
+    let (lines, est_h) = estimate_log_box(raw, lh);
     defer_load();
-    unloaded_log_box(p, "log-error", lines, est_h, DEFAULT_LINE_H).w_full()
+    unloaded_log_box(p, "log-error", lines, est_h, lh).w_full()
 }
 
 pub(in crate::tools) fn unloaded_shell_body(
@@ -358,9 +361,10 @@ pub(in crate::tools) fn unloaded_shell_body(
     retry_key: Option<u64>,
 ) -> El {
     let cmd_h = if command.is_some_and(|c| !c.is_empty()) { SHELL_MIN_H } else { 0.0 };
+    let lh = default_line_h();
     let (body_lines, body_h) = match body.filter(|b| !b.is_empty()) {
         Some(raw) => {
-            let (lines, h) = estimate_log_box(raw, DEFAULT_LINE_H);
+            let (lines, h) = estimate_log_box(raw, lh);
             (lines, 2.0 * SHELL_PAD_Y + h)
         }
         None if empty_label.is_some_and(|n| !n.is_empty()) => (1, SHELL_MIN_H),
@@ -374,7 +378,7 @@ pub(in crate::tools) fn unloaded_shell_body(
     }
     let failed = matches!(LOAD_STATE.get(), ConsoleLogsLoadState::Failed { .. });
     let min_h = if failed { SHELL_MIN_H } else { total_h };
-    let inner_h = (total_h - 2.0 * SHELL_PAD_Y).max(DEFAULT_LINE_H);
+    let inner_h = (total_h - 2.0 * SHELL_PAD_Y).max(lh);
     col()
         .key("bash-body")
         .w_full()
@@ -382,14 +386,14 @@ pub(in crate::tools) fn unloaded_shell_body(
         .px(12.0)
         .py(SHELL_PAD_Y)
         .fill(p.layer1)
-        .child(unloaded_log_box(p, "shell-loading", lines, inner_h, DEFAULT_LINE_H))
+        .child(unloaded_log_box(p, "shell-loading", lines, inner_h, lh))
 }
 
 fn normalized_line_h(line_h: f32) -> f32 {
     if line_h.is_finite() && line_h > 0.0 {
         line_h.min(MAX_LOG_H)
     } else {
-        DEFAULT_LINE_H
+        default_line_h()
     }
 }
 

@@ -7,7 +7,7 @@ use rune::{Color, Direction, El, Shadow, col, el};
 
 use super::lines::{LineLayout, PreparedLines, build_oversized_preview};
 use super::tree::TreeLine;
-use super::{LINE_H, OVERSIZED_BANNER_H, PAD_Y};
+use super::{OVERSIZED_BANNER_H, PAD_Y, line_h};
 use crate::TimelineHost;
 use crate::palette::Pal;
 use crate::scroller::GUTTER as BAR_GUTTER;
@@ -52,7 +52,7 @@ impl SheetPal {
 /// height and the other gets all the rest, so a short result never leaves the code cramped (and
 /// the reverse); only when both exceed `half` do they split evenly.
 pub(super) fn split_height(avail: f32, first_natural: f32, second_natural: f32) -> (f32, f32) {
-    let min_zone = LINE_H + 2.0 * PAD_Y;
+    let min_zone = line_h() + 2.0 * PAD_Y;
     let avail = avail.max(2.0 * min_zone);
     let half = (avail * 0.5).floor();
     if first_natural <= half {
@@ -231,7 +231,7 @@ fn zone_inner(s: &dyn ops::ZoneOps, p: &Pal, sp: &SheetPal, spec: ZoneSpec<'_>, 
         ZoneContent::Oversized(ov) => {
             let banner = s.oversized_banner(p, &ov, f.layout);
             let (rows, min_w) = build_oversized_preview(p, &ov.first, &ov.last, f.layout, assistive);
-            let vp_h = (spec.max_h - OVERSIZED_BANNER_H).max(LINE_H + 2.0 * PAD_Y);
+            let vp_h = (spec.max_h - OVERSIZED_BANNER_H).max(line_h() + 2.0 * PAD_Y);
             (Some(banner), rows, vp_h, min_w - spec.dialog_w > 0.5, false)
         }
     };
