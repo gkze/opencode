@@ -188,6 +188,9 @@ fn prompt_field_face(p: &Pal, spec: PromptFieldSpec<'_>) -> El {
         .key("prompt")
         .label_static(opencode_i18n::t!("ui.promptInput.label"))
         .landmark_entry();
+    if !spec.shell && !spec.edit.is_composing() && !spec.edit.text.is_empty() {
+        prompt = super::markdown::decorate_prompt(prompt, &spec.edit.text, p);
+    }
     if spec.assistive {
         if !spec.shell {
             prompt = prompt
