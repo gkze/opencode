@@ -337,6 +337,47 @@ pub fn view<H: SettingsHost + PopupHost + 'static>(s: &H, p: &Pal) -> El {
             ),
         ),
         (
+            "settings-font-size",
+            setting(p, "settings-font-size", t!("settings.appearance.row.fontSize.title"),
+                t!("settings.appearance.row.fontSize.description"),
+                select(s, p, "settings-font-size-select", t!("settings.appearance.row.fontSize.title"),
+                    (crate::FONT_SIZE_MIN..=crate::FONT_SIZE_MAX).map(|n| (n.to_string(), format!("{n} px"))).collect(),
+                    &st.font_size.to_string(), |s, id, tx| {
+                        tx.instant();
+                        if let Ok(n) = id.parse::<u16>() {
+                            crate::change_settings(s, |x| x.font_size = n.clamp(crate::FONT_SIZE_MIN, crate::FONT_SIZE_MAX));
+                        }
+                    })),
+        ),
+        (
+            "settings-mono-font-size",
+            setting(p, "settings-mono-font-size", t!("settings.appearance.row.monoFontSize.title"),
+                t!("settings.appearance.row.monoFontSize.description"),
+                select(s, p, "settings-mono-font-size-select", t!("settings.appearance.row.monoFontSize.title"),
+                    std::iter::once(("default".to_owned(), t!("common.default").to_string()))
+                        .chain((crate::FONT_SIZE_MIN..=crate::FONT_SIZE_MAX).map(|n| (n.to_string(), format!("{n} px"))))
+                        .collect(),
+                    &st.mono_font_size.map_or_else(|| "default".to_owned(), |n| n.to_string()), |s, id, tx| {
+                        tx.instant();
+                        let size = id.parse::<u16>().ok().map(|n| n.clamp(crate::FONT_SIZE_MIN, crate::FONT_SIZE_MAX));
+                        crate::change_settings(s, |x| x.mono_font_size = size);
+                    })),
+        ),
+        (
+            "settings-line-height",
+            setting(p, "settings-line-height", t!("settings.appearance.row.lineHeight.title"),
+                t!("settings.appearance.row.lineHeight.description"),
+                select(s, p, "settings-line-height-select", t!("settings.appearance.row.lineHeight.title"),
+                    std::iter::once(("default".to_owned(), t!("common.default").to_string()))
+                        .chain(crate::LineHeight::choices().map(|h| (h.ratio().to_string(), format!("{:.1}", h.ratio()))))
+                        .collect(),
+                    &st.line_height.map_or_else(|| "default".to_owned(), |h| h.ratio().to_string()), |s, id, tx| {
+                        tx.instant();
+                        let height = id.parse::<f64>().ok().and_then(crate::LineHeight::from_ratio);
+                        crate::change_settings(s, |x| x.line_height = height);
+                    })),
+        ),
+        (
             "settings-zoom",
             setting(
                 p,
