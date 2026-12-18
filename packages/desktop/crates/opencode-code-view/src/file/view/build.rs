@@ -10,7 +10,7 @@ use super::gutter::{StackKey, band_gutter_overlay, gutter_base, gutter_hitbox, l
 use super::super::pose::{PoseRoute, pilot_root};
 use super::super::state::{CodeDocState, FileLineSelection};
 use crate::notes::{Handoff, LineRange};
-use crate::{CodeLook, EDGE_FADE, LINE_H, TraceHooks};
+use crate::{CodeLook, EDGE_FADE, TraceHooks};
 
 pub(super) struct CodeViewMeta {
     pub(super) look: CodeLook,
@@ -210,6 +210,7 @@ pub(super) fn build_code_view(
     let (notes_version, quiet, pose_quiet) = ops.notes_meta(&path);
     let cursor_in_view = st.sync_cursor_in_view();
     let gutter_w = if wrap { 0.0 } else { look.number_w(st.digits()) };
+    let look_version = look.version;
     let meta = CodeViewMeta {
         look,
         pal: *p,
@@ -250,7 +251,7 @@ pub(super) fn build_code_view(
     let list = ops
         .wire_virtual_bands(list, bands, meta)
         .virtual_overscan(0.5, 0.25)
-        .virtual_rows_version((st.keys_rev, sticky_x, a11y_active, st.web_syntax_version()));
+        .virtual_rows_version((st.keys_rev, sticky_x, a11y_active, st.web_syntax_version(), look_version));
     let list = ops.wire_visible_rows(list);
 
     let pose = pose.certify(st, || pose_quiet);
@@ -466,7 +467,7 @@ fn line_row_inner(meta: &CodeViewMeta, st: &CodeDocState, args: LineRowArgs, ops
 
     let mut line = row()
         .w_full()
-        .min_h(LINE_H)
+        .min_h(crate::line_h())
         .items_start()
         .fill(fill)
         .role("listitem")
