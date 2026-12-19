@@ -23,13 +23,25 @@ for (const file of [...files.filter((file) => !launcher.includes(file)), ...laun
   const existing = spawnSync("npm", ["view", target, "dist.integrity", "--json", "--registry", registry], {
     encoding: "utf8",
   })
+  if (existing.error) throw existing.error
+  const parsed = (() => {
+    try {
+      return existing.stdout.trim() ? JSON.parse(existing.stdout) : undefined
+    } catch {
+      return undefined
+    }
+  })()
   if (existing.status === 0) {
     const integrity = `sha512-${createHash("sha512").update(readFileSync(tarball)).digest("base64")}`
-    assert.equal(JSON.parse(existing.stdout), integrity, `Published tarball differs: ${target}`)
+    assert.equal(parsed, integrity, `Published tarball differs: ${target}`)
     console.log(`Already published identical artifact: ${target}`)
     continue
   }
-  assert.equal(JSON.parse(existing.stdout).error?.code, "E404", `Cannot inspect package: ${target}`)
+  assert.equal(
+    parsed?.error?.code,
+    "E404",
+    `Cannot inspect package ${target} (exit ${existing.status}): ${existing.stderr.trim() || existing.stdout.trim()}`,
+  )
   execFileSync(
     "npm",
     ["publish", tarball, "--registry", registry, "--tag", "candidate", "--access", "public", "--ignore-scripts"],

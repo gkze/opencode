@@ -95,7 +95,7 @@ jobs:
         run: |
           rustup toolchain install
           rustup target add wasm32-unknown-unknown
-          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | cut -d '"' -f2 | tail -1)
+          version=$(cargo metadata --format-version 1 --locked | jq -r '[.packages[] | select(.name == "wasm-bindgen")][0].version')
           cargo install wasm-bindgen-cli --version "$version" --locked
       - name: Build Rune Web
         working-directory: packages/desktop
@@ -276,7 +276,6 @@ jobs:
       packages: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
-      NPM_DIST_TAG: ${{ inputs.nightly && 'nightly' || 'fork' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -361,14 +360,6 @@ jobs:
           DESKTOP_X64: ${{ needs.desktop.outputs.manifest }}
           DESKTOP_ARM64: ${{ needs.desktop-arm64.outputs.manifest || needs.desktop-arm64-fallback.outputs.manifest }}
         run: printf '%s\n' "$ASSETS" "$DESKTOP_X64" "$DESKTOP_ARM64" | node script/fork/manifest.mjs check release/assets
-      - name: Checksums
-        working-directory: release/assets
-        run: |
-          for arch in arm64 x64; do
-            zip="opencode-desktop-mac-$arch.zip"
-            stat -c %s "$zip" > "$zip.size"
-          done
-          sha256sum -- * > SHA256SUMS
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.nightly
         with:
@@ -387,6 +378,14 @@ jobs:
             git push origin "refs/tags/$TAG"
           fi
           test "$(git ls-remote origin "refs/tags/$TAG" | cut -f1)" = "$FORK_CANDIDATE"
+      - name: Checksums
+        working-directory: release/assets
+        run: |
+          for arch in arm64 x64; do
+            zip="opencode-desktop-mac-$arch.zip"
+            stat -c %s "$zip" > "$zip.size"
+          done
+          sha256sum -- * > SHA256SUMS
       - name: Publish GitHub prerelease
         run: |
           cat > notes.md <<'NOTES'
@@ -420,12 +419,13 @@ jobs:
           const report = JSON.parse(fs.readFileSync('release/assets/RECONCILIATION.json'))
           fs.appendFileSync('notes.md', `\nUpstream: ${report.upstream}\n\n` + report.stack.map(p => `- ${p.patch}: ${p.commit.slice(0, 10)}`).join('\n'))
           JS
-            (cd release/assets && sha256sum RECONCILIATION.json >> SHA256SUMS)
           fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" release/assets/* --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
           else
-            gh release create "$TAG" release/assets/* --verify-tag --prerelease --title "$TITLE" --notes-file notes.md
+            gh release create "$TAG" release/assets/* --draft --verify-tag --prerelease --title "$TITLE" --notes-file notes.md
+            gh release edit "$TAG" --draft=false
           fi
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
