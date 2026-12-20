@@ -9,8 +9,14 @@ on:
       - .carry/**
       - .github/workflows/carry.yml
   workflow_dispatch:
+    inputs:
+      recover:
+        description: Original Carry run and attempt for a failed build
+        type: string
+        required: false
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -21,7 +27,7 @@ jobs:
   refresh:
     if: github.repository == 'gkze/opencode'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     outputs:
       candidate: ${{ steps.refresh.outputs.candidate }}
       run: ${{ steps.refresh.outputs.run }}
@@ -47,14 +53,32 @@ jobs:
           key: carry-checks-${{ github.run_id }}
           restore-keys: carry-checks-
 
+      - name: Load the failed promotion manifest
+        if: inputs.recover != ''
+        id: recovery
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ inputs.recover }}
+        run: |
+          set -euo pipefail
+          [[ "$PRIOR" =~ ^[0-9]+-[0-9]+$ ]]
+          id=${PRIOR%-*}
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" |
+            jq -e --arg sha "$GITHUB_SHA" '.path == ".github/workflows/carry.yml" and .head_sha == $sha'
+          gh run download "$id" --name carry-run --dir "$RUNNER_TEMP/prior"
+          manifest="$RUNNER_TEMP/prior/$PRIOR/manifest.json"
+          jq -e --arg run "$PRIOR" '.run == $run and (.recoveredFrom == null)' "$manifest"
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+
       - name: Refresh the stack
         id: refresh
-        uses: gkze/carry@3a182e709914a8aa0d9496e78cc4fbb4736241f8 # v0.6.0
+        uses: gkze/carry@ed44a594461253116d99da6577137785e98469f1 # v0.9.0
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         with:
           command: refresh
+          manifest: ${{ steps.recovery.outputs.manifest }}
           state: ${{ runner.temp }}/carry
           token: ${{ github.token }}
 
@@ -88,7 +112,7 @@ jobs:
 
       - name: Publish the stack
         id: promote
-        uses: gkze/carry@3a182e709914a8aa0d9496e78cc4fbb4736241f8 # v0.6.0
+        uses: gkze/carry@ed44a594461253116d99da6577137785e98469f1 # v0.9.0
         with:
           command: promote
           manifest: ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/manifest.json
@@ -110,3 +134,25 @@ jobs:
       source_ref: ${{ needs.refresh.outputs.candidate }}
       nightly: true
       carry_run: ${{ needs.refresh.outputs.run }}
+
+  recover:
+    needs: [refresh, release]
+    if: failure() && github.repository == 'gkze/opencode' && needs.release.result == 'failure' && inputs.recover == ''
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Request one recovery for a failed source check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ needs.refresh.outputs.run }}
+          CHECK: '^(Lint refreshed patch stack|Typecheck one workspace at a time on the hosted runner|Build Rune Web)$'
+        run: |
+          set -euo pipefail
+          [[ "$PRIOR" =~ ^[0-9]+-[0-9]+$ ]]
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs"
+          if gh api "$jobs?per_page=100" | jq -e --arg check "$CHECK" \
+            'any(.jobs[].steps[]?; .conclusion == "failure" and (.name | test($check)))'; then
+            gh workflow run carry.yml -R "$GITHUB_REPOSITORY" --ref carry/control -f recover="$PRIOR"
+          fi

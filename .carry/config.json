@@ -61,6 +61,11 @@
           "sh",
           "-c",
           "cd packages/desktop && bash scripts/guardrails.sh"
+        ],
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && rustup target add wasm32-unknown-unknown && cargo check --locked -p session-view --target wasm32-unknown-unknown"
         ]
       ]
     },
@@ -131,10 +136,28 @@
       "sh",
       "-c",
       "cd packages/desktop && bash scripts/guardrails.sh"
+    ],
+    [
+      "sh",
+      "-c",
+      "cd packages/desktop && rustup target add wasm32-unknown-unknown && pwsh -NoProfile -File scripts/web.ps1 -Check"
     ]
   ],
   "repair": {
     "harness": "pi",
-    "model": "opencode/claude-sonnet-5-5"
+    "model": "opencode/claude-sonnet-5-5",
+    "stack": true,
+    "downstream": [
+      [
+        "sh",
+        "-c",
+        "bun install --frozen-lockfile && bun run lint && bun turbo typecheck --concurrency=1"
+      ],
+      [
+        "sh",
+        "-c",
+        "cd packages/desktop && rustup target add wasm32-unknown-unknown && pwsh -NoProfile -File scripts/web.ps1 -Check"
+      ]
+    ]
   }
 }
