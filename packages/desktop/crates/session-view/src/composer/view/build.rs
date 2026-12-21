@@ -48,6 +48,9 @@ pub(super) trait ComposerOps: 'static {
 const _: Option<&dyn ComposerOps> = None;
 
 fn on_box_press<S: ComposerHost>(s: &mut S, tx: &mut Tx) {
+    if super::super::markdown::preview_active(super::super::submit_id(s, "")) {
+        return;
+    }
     if !s.composer_edit().focused {
         let end = s.composer_edit().text.len();
         let e = s.composer_edit_mut();
@@ -81,7 +84,19 @@ impl<S: ComposerHost> ComposerOps for S {
     }
     fn composer_face_transition(&self) -> Transition { <S as ComposerHost>::composer_face_transition(self) }
     fn composer_toolbar_trailing(&self, p: &Pal, scope: &str) -> Vec<El> {
-        <S as ComposerHost>::composer_toolbar_trailing(self, p, scope)
+        let mut items = <S as ComposerHost>::composer_toolbar_trailing(self, p, scope);
+        let docked = <S as ComposerHost>::composer_docked_actions(self) && scope.is_empty();
+        let shell = <S as ComposerHost>::composer_shell_mode(self);
+        let surface = super::super::submit_id(self, scope);
+        let has_text = !<S as ComposerHost>::composer_edit(self).text.trim().is_empty();
+        if shell || !has_text {
+            super::super::markdown::clear_preview(surface);
+        }
+        if !docked && !shell && has_text {
+            let active = super::super::markdown::preview_active(surface);
+            items.push(super::super::markdown::preview_button::<S>(p, surface, active));
+        }
+        items
     }
     fn composer_toolbar_items(&self, p: &Pal, scope: &str, busy: bool) -> Vec<El> {
         <S as ComposerHost>::composer_toolbar_items(self, p, scope, busy && ready(self))
