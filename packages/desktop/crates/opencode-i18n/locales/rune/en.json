@@ -222,6 +222,8 @@
   "rune.command.window.reopenClosed": "Reopen closed window",
   "rune.composer.commandsNeedServer": "Commands need a server",
   "rune.composer.directories": "Directories",
+  "rune.composer.markdown.edit": "Edit Markdown",
+  "rune.composer.markdown.preview": "Preview Markdown",
   "rune.composer.mentions": "Mentions",
   "rune.composer.needServer.description": "Connect to an OpenCode server to run them.",
   "rune.composer.openSession": "Open a session to send to",

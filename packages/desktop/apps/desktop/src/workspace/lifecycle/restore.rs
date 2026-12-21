@@ -743,7 +743,7 @@ impl Feature<App> for RestoreFeature {
     fn register(&self, builder: &mut KernelBuilder<App>) {
         use crate::tick::stage;
         split::register(builder);
-        builder.register_slot(&RESTORE).register_slot(&crate::view::COMPOSER_EDITOR_REGION).register_slot(&KEPT_PLACES).register_slot(&SIDE_PERSIST);
+        builder.register_slot(&RESTORE).register_slot(&crate::view::COMPOSER_EDITOR_REGION).register_slot(&crate::view::COMPOSER_MARKDOWN_PREVIEW).register_slot(&KEPT_PLACES).register_slot(&SIDE_PERSIST);
         builder.schedule(stage::INGEST_HYDRATE, "restore.places", |s, now, tx| s.poll_places(now, tx));
         // Precaution: both `restore.places` and `restore.undo` write to restore state and storage.
         builder.schedule(stage::INGEST_HYDRATE, "restore.undo", |s, now, tx| { s.poll_undo(now, tx); false }).after("restore.places");

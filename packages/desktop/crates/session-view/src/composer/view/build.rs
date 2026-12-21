@@ -42,12 +42,18 @@ pub(super) trait ComposerOps: 'static {
     fn composer_secret_editor(&self, p: &Pal) -> Option<El>;
     fn attachment_chips(&self, p: &Pal) -> Option<El>;
     fn composer_before_editor(&self, p: &Pal) -> Option<El>;
-    fn attach_box_press(&self, el: El) -> El;
+    fn attach_box_press(&self, el: El, scope: &str) -> El;
 }
 
 const _: Option<&dyn ComposerOps> = None;
 
-fn on_box_press<S: ComposerHost>(s: &mut S, tx: &mut Tx) {
+fn on_box_press<S: ComposerHost>(s: &mut S, scope: &str, tx: &mut Tx) {
+    if !s.composer_shell_mode()
+        && !s.composer_edit().text.trim().is_empty()
+        && s.composer_markdown_preview(scope)
+    {
+        return;
+    }
     if !s.composer_edit().focused {
         let end = s.composer_edit().text.len();
         let e = s.composer_edit_mut();
@@ -81,7 +87,15 @@ impl<S: ComposerHost> ComposerOps for S {
     }
     fn composer_face_transition(&self) -> Transition { <S as ComposerHost>::composer_face_transition(self) }
     fn composer_toolbar_trailing(&self, p: &Pal, scope: &str) -> Vec<El> {
-        <S as ComposerHost>::composer_toolbar_trailing(self, p, scope)
+        let mut items = <S as ComposerHost>::composer_toolbar_trailing(self, p, scope);
+        let docked = <S as ComposerHost>::composer_docked_actions(self) && scope.is_empty();
+        let shell = <S as ComposerHost>::composer_shell_mode(self);
+        let has_text = !<S as ComposerHost>::composer_edit(self).text.trim().is_empty();
+        if !docked && !shell && has_text {
+            let active = <S as ComposerHost>::composer_markdown_preview(self, scope);
+            items.push(super::super::markdown::preview_button::<S>(p, scope, active));
+        }
+        items
     }
     fn composer_toolbar_items(&self, p: &Pal, scope: &str, busy: bool) -> Vec<El> {
         <S as ComposerHost>::composer_toolbar_items(self, p, scope, busy && ready(self))
@@ -89,7 +103,10 @@ impl<S: ComposerHost> ComposerOps for S {
     fn composer_secret_editor(&self, p: &Pal) -> Option<El> { <S as ComposerHost>::composer_secret_editor(self, p) }
     fn attachment_chips(&self, p: &Pal) -> Option<El> { attachments::chips(self, p) }
     fn composer_before_editor(&self, p: &Pal) -> Option<El> { <S as ComposerHost>::composer_before_editor(self, p) }
-    fn attach_box_press(&self, el: El) -> El { el.on_press(on_box_press::<S>) }
+    fn attach_box_press(&self, el: El, scope: &str) -> El {
+        let scope = scope.to_owned();
+        el.on_press(move |s: &mut S, tx: &mut Tx| on_box_press(s, &scope, tx))
+    }
 }
 
 #[inline(never)]
@@ -275,14 +292,17 @@ pub(super) fn composer_build_inner(
             };
             let secret = (!shell).then(|| s.composer_secret_editor(p)).flatten();
             let chips = (!shell).then(|| s.attachment_chips(p)).flatten();
-            s.attach_box_press(finish_composer_box(
-                box_el,
-                secret,
-                chips,
-                s.composer_before_editor(p),
-                editor,
-                toolbar,
-            ))
+            s.attach_box_press(
+                finish_composer_box(
+                    box_el,
+                    secret,
+                    chips,
+                    s.composer_before_editor(p),
+                    editor,
+                    toolbar,
+                ),
+                scope,
+            )
         }
     }
 }

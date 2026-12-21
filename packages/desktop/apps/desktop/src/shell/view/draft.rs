@@ -53,6 +53,7 @@ pub(super) fn composer_stamp(s: &App, p: &Pal) -> u64 {
         super::composer::selected_model_badge(s),
         (
             super::composer::composer_chrome_stamp_hash(s),
+            super::composer::markdown_preview_active(s, ""),
             super::composer::composer_draft_body_hash(s, p),
             fallback_edit_ver,
             super::composer::composer_launch_token(s),
