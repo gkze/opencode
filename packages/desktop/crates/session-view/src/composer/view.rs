@@ -190,6 +190,9 @@ fn prompt_field_face(p: &Pal, spec: PromptFieldSpec<'_>) -> El {
         .key("prompt")
         .label_static(opencode_i18n::t!("ui.promptInput.label"))
         .landmark_entry();
+    if !spec.shell && !spec.edit.is_composing() && !spec.edit.text.is_empty() {
+        prompt = super::markdown::decorate_prompt(prompt, spec.edit, p);
+    }
     if spec.assistive {
         if !spec.shell {
             prompt = prompt
@@ -462,7 +465,21 @@ fn prep_prompt_pad<'a, S: ComposerHost>(s: &'a S, p: &Pal, scope: &str) -> Promp
     build::prep_prompt_pad_inner(s, p, scope)
 }
 
-fn finish_prompt_pad<S: ComposerHost>(s: &S, p: &Pal, prep: PromptPadPrep<'_>) -> El {
+fn finish_prompt_pad<S: ComposerHost>(s: &S, p: &Pal, scope: &str, prep: PromptPadPrep<'_>) -> El {
+    let surface = super::submit_id(s, scope);
+    if prep.shell || prep.edit.text.trim().is_empty() {
+        super::markdown::clear_preview(surface);
+    }
+    if !prep.shell && super::markdown::preview_active(surface) {
+        let preview = super::markdown::preview_view::<S>(
+            p,
+            &prep.edit.text,
+            surface,
+            prep.min_editor_h,
+            SCROLLBAR,
+        );
+        return prompt_pad_frame(p, preview, prep.fade, None, false);
+    }
     let prompt = prompt_field_face(
         p,
         PromptFieldSpec {
@@ -488,12 +505,29 @@ fn finish_prompt_pad<S: ComposerHost>(s: &S, p: &Pal, prep: PromptPadPrep<'_>) -
     ))
     .on_pill_secondary(S::composer_on_pill_secondary)
     .field_menu(field_menu::build::<S>, field_menu::pick::<S>)
-    .on_input_change(S::composer_on_change)
+    .on_input_change(|s: &mut S, tx: &mut rune::Tx| {
+        if !s.composer_shell_mode() {
+            super::markdown::apply_list_shortcut(s.composer_edit_mut());
+        }
+        s.composer_on_change(tx);
+    })
     .on_input_selection(S::composer_on_selection)
-    .on_input_key(S::composer_on_key)
+    .on_input_key(|s: &mut S, ev: &rune::KeyEvent, tx: &mut rune::Tx| {
+        if s.composer_on_key(ev, tx) {
+            return true;
+        }
+        if !s.composer_shell_mode() && super::markdown::handle_list_key(s.composer_edit_mut(), ev) {
+            s.composer_on_change(tx);
+            return true;
+        }
+        false
+    })
     .on_input_paste(attachments::paste::<S>)
     .on_submit(|s: &mut S, tx: &mut rune::Tx| {
         if !tx.key_repeat() {
+            if !s.composer_shell_mode() {
+                super::markdown::normalize_edit_bullets(s.composer_edit_mut());
+            }
             s.composer_send(tx);
         }
     });
@@ -502,7 +536,7 @@ fn finish_prompt_pad<S: ComposerHost>(s: &S, p: &Pal, prep: PromptPadPrep<'_>) -
 
 fn build_prompt_pad<S: ComposerHost>(s: &S, p: &Pal, scope: &str) -> El {
     let prep = prep_prompt_pad(s, p, scope);
-    finish_prompt_pad(s, p, prep)
+    finish_prompt_pad(s, p, scope, prep)
 }
 
 fn build_submit_button<S: ComposerHost>(s: &S, p: &Pal, scope: &str, shell: bool) -> El {
@@ -517,6 +551,10 @@ fn build_submit_button<S: ComposerHost>(s: &S, p: &Pal, scope: &str, shell: bool
             if stop {
                 stop_from_click(s, surface, tx);
             } else {
+                super::markdown::clear_preview(surface);
+                if !s.composer_shell_mode() {
+                    super::markdown::normalize_edit_bullets(s.composer_edit_mut());
+                }
                 if s.composer_shift_held() {
                     s.composer_send_in_place(tx);
                 } else {
@@ -564,13 +602,14 @@ pub fn composer_with_region<S: ComposerHost, P: std::ops::Deref<Target = Pal>>(
                     let p = sync_pal(s, cx);
                     let prep = prep_prompt_pad(s, &p, "");
                     if prep.edit.is_secure()
+                        || (!prep.shell && super::markdown::preview_active(super::submit_id(s, "")))
                         || (!prep.edit.is_plain()
                             && prep.edit.blocks().iter().any(|b| *b != rune::Block::Paragraph))
                     {
-                        return finish_prompt_pad(s, &p, prep);
+                        return finish_prompt_pad(s, &p, "", prep);
                     }
                     let ver = build::prompt_pad_version(&p, &prep, s.composer_attachments(), s.composer_path_attachments());
-                    rune::region_with("editor-pad", ver, || finish_prompt_pad(s, &p, prep))
+                    rune::region_with("editor-pad", ver, || finish_prompt_pad(s, &p, "", prep))
                 })
         },
         move |s, p, scope, shell| match submit_region {
