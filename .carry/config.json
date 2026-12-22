@@ -82,6 +82,18 @@
       ]
     },
     {
+      "id": "interactive-wordmark",
+      "branch": "rune-wordmark",
+      "description": "feat(desktop): add interactive blueprint trace and tactile relief to new-session wordmark",
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
       "id": "fork-release-desktop",
       "branch": "rune-release",
       "description": "feat(release): publish fork distributions, desktop updater, and fork CI",
