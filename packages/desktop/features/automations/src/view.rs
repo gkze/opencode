@@ -67,7 +67,7 @@ fn empty_header(s: &dyn AutomationsHost, p: &Pal) -> El {
     let bar = row()
         .key("automations-header")
         .w_full()
-        .h(48.0)
+        .h(opencode_ui::style::HEADER_H)
         .px(12.0)
         .gap(8.0)
         .center_y()

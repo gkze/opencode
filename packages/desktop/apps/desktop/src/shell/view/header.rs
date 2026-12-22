@@ -310,7 +310,7 @@ fn header_in_with_toggle(
 ) -> El {
     let HeaderContext { toggle_in_strip, launch, plugins: precomputed_ctx, info_hash } = context;
     let reserve_side = !toggle_in_strip && s.fixture_run.stage.is_none();
-    let inset_end = if s.tab_layout().has_sidebar() { 10.0 } else { 12.0 };
+    let inset_end = session_view::style::HEADER_INSET;
     let status_el = crate::session_state::status(s, p);
     let find_el = crate::find::bar(s, p);
     let dir = info.map(|i| s.queue.starts.directory(&i.id).unwrap_or(&i.directory));
@@ -318,7 +318,7 @@ fn header_in_with_toggle(
     let proj = dir.filter(|d| !opencode_kit::path::is_scratch(d)).map(|d| super::project_or_dir(project, d));
     let worktree = info.filter(|i| i.parent.is_none()).and(dir).and_then(|d| super::location::worktree_name(s, project, d));
     let actions_ctx = header_actions_ctx(s, reserve_side, inset_end, status_el.is_some(), find_el.is_some());
-    let fit = fit(s, info, proj.as_deref().unwrap_or_default(), worktree.as_deref(), actions_ctx, scope);
+    let fit = fit(s, info, proj.as_deref().unwrap_or_default(), worktree.as_deref(), actions_ctx, reserve_side, scope);
     let compact = fit.compact();
 
     let build_crumbs = || {
@@ -426,22 +426,22 @@ fn header_in_with_toggle(
         .no_window_drag()
         .children(status_el)
         .children(find_el.map(|bar| bar.shrink().min_w(0.0)))
-        .children(slots)
-        // Pulled back over its gap, so with the side region open it takes no room at all: the
-        // actions end 12 from the header's end, as Desktop's do.
-        .children(s.fixture_run.stage.is_none().then(|| {
-            let slot = el().key("header-side-slot").ml(-8.0).h(28.0);
-            if scope.is_empty() {
-                crate::panels::view::header_slot_width(s, reserve_side, slot)
-            } else {
-                slot.w(if reserve_side { 36.0 } else { 0.0 })
-            }
-        }));
+        .children(slots);
+    // Placed directly on `bar` (which has no gap) so width 0 when the side panel is open adds
+    // zero trailing space and the last action sits `HEADER_INSET` (4pt) from the card's end edge.
+    let side_slot = s.fixture_run.stage.is_none().then(|| {
+        let slot = el().key("header-side-slot").h(28.0);
+        if scope.is_empty() {
+            crate::panels::view::header_slot_width(s, reserve_side, slot)
+        } else {
+            slot.w(if reserve_side { 36.0 } else { 0.0 })
+        }
+    });
     let bar = row()
         .key(header_key(scope))
         .w_full()
-        .h(48.0)
-        .pl(10.0)
+        .h(session_view::style::HEADER_H)
+        .pl(session_view::style::HEADER_INSET)
         .pr(inset_end)
         .center_y()
         .motion(if session_view::style::settled_software() {
@@ -452,10 +452,14 @@ fn header_in_with_toggle(
         .child(collapsed_slot(s))
         .child(crumbs)
         .child(actions)
-        .children(scope.is_empty().then(|| el().key(ANCHOR).size(0.0, 28.0).pin(None, Some(10.0), Some(inset_end), None)));
+        .children(side_slot)
+        .children(scope.is_empty().then(|| {
+            let anchor_y = (session_view::style::HEADER_H - 28.0) / 2.0;
+            el().key(ANCHOR).size(0.0, 28.0).pin(None, Some(anchor_y), Some(inset_end), None)
+        }));
     let bar = if super::chrome::chrome().sidebar_header() { bar.window_drag_thresholded() } else { bar };
     // Mounted as a pinned top overlay sibling of `timeline-area` (while non-sticky `header-spacer`
-    // holds 48 pt clearance inside `scroll-{id}`; clamped sticky headers carry their own backdrop).
+    // holds `HEADER_H` (36 pt) clearance inside `scroll-{id}`; clamped sticky headers carry their own backdrop).
     bar
 }
 
@@ -562,6 +566,7 @@ fn fit(
     proj: &str,
     worktree: Option<&str>,
     actions_ctx: u64,
+    reserve_side: bool,
     scope: &str,
 ) -> HeaderFit {
     let Some(info) = info else { return HeaderFit::Full };
@@ -631,11 +636,13 @@ fn fit(
         let hdr_key = header_key(scope);
         // Fit against the destination, not every tick of the live spacer.
         let toggle = sidebar::collapsed_width(s);
-        let inset_end = if s.tab_layout().has_sidebar() { 10.0 } else { 12.0 };
+        let inset_end = session_view::style::HEADER_INSET;
+        let side_slot = if reserve_side { 36.0 } else { 0.0 };
         let saved = match state { HeaderFit::Compact { saved, .. } => saved, _ => 0.0 };
-        let reserved = 10.0 + inset_end + toggle + 6.0 + actions + title_w + saved;
+        let reserved = session_view::style::HEADER_INSET + inset_end + toggle + 6.0 + actions + side_slot + title_w + saved;
+        let h_pad = 2.0 * session_view::style::HEADER_INSET;
         if rune::memo::layout_with(&hdr_key, move |r| {
-            sanitize_width(r[2]).is_some_and(|w| (w - 22.0) * 0.6 <= w - reserved)
+            sanitize_width(r[2]).is_some_and(|w| (w - h_pad) * 0.6 <= w - reserved)
         })
         .unwrap_or(false)
         {

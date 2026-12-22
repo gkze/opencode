@@ -223,7 +223,7 @@ pub(crate) fn draft_page(s: &App, p: &Pal, panel_sz: (f32, f32)) -> El {
         .children(crate::speech::listening(s).then(draft_heading));
     #[cfg(not(target_arch = "wasm32"))]
     let root = root.children(crate::egg::view::under(s).into_iter().flatten());
-    let header = row().key("header").h(48.0).pl(14.0).center_y().child(collapsed_slot(s));
+    let header = row().key("header").h(session_view::style::HEADER_H).pl(14.0).center_y().child(collapsed_slot(s));
     let header = if chrome().sidebar_header() { header.window_drag_thresholded() } else { header };
     let root = root
         .child(header)
