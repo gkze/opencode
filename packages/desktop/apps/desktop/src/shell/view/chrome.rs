@@ -17,10 +17,14 @@ use rune::{ChromeInsets, Color, Titlebar};
 
 use crate::layout_state::TabLayout;
 
+/// Vertical-tabs macOS traffic-light origin at 100% zoom: 19pt from both top and left edges,
+/// centred at 26pt to match `TOP_INSET (8) + HEADER_H (36) / 2`.
+pub(crate) const MAC_TRAFFIC_LIGHTS_POS: (f32, f32) = (19.0, 19.0);
+
 /// The titlebar the window declares at launch (`App::titlebar`): Desktop's 44pt on Windows
 /// (`defaults.ts`'s `titlebarHeight`) and on Linux, where it is the row Rune's own frame puts the
-/// window's controls in and nothing under a native frame; the session header's 48pt line on macOS.
-pub(crate) const TITLEBAR_H: f32 = if cfg!(any(target_os = "windows", target_os = "linux")) { 44.0 } else { 48.0 };
+/// window's controls in and nothing under a native frame; the session header's 36pt line on macOS.
+pub(crate) const TITLEBAR_H: f32 = if cfg!(any(target_os = "windows", target_os = "linux")) { 44.0 } else { opencode_ui::style::HEADER_H };
 
 /// Windows keeps a titlebar row of its own above the sidebar and panels in every layout.
 const WINDOWS: bool = cfg!(target_os = "windows");
@@ -87,16 +91,14 @@ pub(crate) fn layout_titlebar_height(layout: TabLayout, zoom: f32) -> f32 {
     base * zoom.max(1.0)
 }
 
-/// The titlebar macOS declares for `layout` at `zoom` (`titlebar.tsx`): top tabs' 36pt band
-/// with the traffic lights at its start, 14pt in and centred on its controls; at the window's
-/// top edge, `(14, 14)`, while a narrow window keeps the row along its foot (`bottom`); or the
-/// sidebar header's 48pt line, the buttons centred 27pt in and 32pt down at every zoom, as the
-/// sidebar's icons are (`macVerticalTrafficLights`).
+/// The titlebar macOS declares for `layout` at `zoom`: top tabs keep vanilla's 36pt band with
+/// traffic lights at `(14, 22*zoom - 7)` (or `(14, 14)` when `bottom`); side tabs place the
+/// traffic lights at `MAC_TRAFFIC_LIGHTS_POS` (`(19, 19)` at 100% zoom, centred on the 36pt header).
 pub(crate) fn mac_titlebar(layout: TabLayout, zoom: f32, bottom: bool) -> Titlebar {
     match layout {
         TabLayout::Horizontal if bottom => Titlebar::new((TOP_ROW_H * zoom).round()).traffic_lights(14.0, 14.0),
         TabLayout::Horizontal => Titlebar::new((TOP_ROW_H * zoom).round()).traffic_lights(14.0, (22.0 * zoom - 7.0).round()),
-        TabLayout::Vertical => Titlebar::new(TITLEBAR_H).traffic_lights((27.0 * zoom - 7.0).round(), (32.0 * zoom - 7.0).round()),
+        TabLayout::Vertical => Titlebar::new(TITLEBAR_H).traffic_lights(MAC_TRAFFIC_LIGHTS_POS.0, (26.0 * zoom - 7.0).round()),
     }
 }
 
@@ -243,7 +245,8 @@ impl WindowChrome {
         if !self.sidebar_header() {
             return 0.0;
         }
-        if self.lights_end > 0.0 { self.lights_end + 10.0 - 18.0 + 32.0 } else { 32.0 }
+        let content_start = TOP_INSET + opencode_ui::style::HEADER_INSET;
+        if self.lights_end > 0.0 { self.lights_end + 10.0 - content_start + 32.0 } else { 32.0 }
     }
 
     /// What a header's `toggle-space` takes: the collapsed slot less the toggle's 4pt gap
@@ -256,8 +259,9 @@ impl WindowChrome {
     /// The header line's sidebar toggle's resting spot, top-left in window points, with the
     /// sidebar open `w` wide or closed.
     pub fn toggle_at(&self, open: bool, w: f32) -> (f32, f32) {
-        let x = if open { w - super::INSET_END - 28.0 } else { 18.0 + self.collapsed_slot() - 4.0 - 28.0 };
-        (x, 18.0)
+        let content_start = TOP_INSET + opencode_ui::style::HEADER_INSET;
+        let x = if open { w - super::INSET_END - 28.0 } else { content_start + self.collapsed_slot() - 4.0 - 28.0 };
+        (x, TOP_INSET + opencode_ui::style::HEADER_INSET)
     }
 }
 

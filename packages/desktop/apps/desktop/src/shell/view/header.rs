@@ -310,7 +310,7 @@ fn header_in_with_toggle(
 ) -> El {
     let HeaderContext { toggle_in_strip, launch, plugins: precomputed_ctx, info_hash } = context;
     let reserve_side = !toggle_in_strip && s.fixture_run.stage.is_none();
-    let inset_end = if s.tab_layout().has_sidebar() { 10.0 } else { 12.0 };
+    let inset_end = session_view::style::HEADER_INSET;
     let status_el = crate::session_state::status(s, p);
     let find_el = crate::find::bar(s, p);
     let dir = info.map(|i| s.queue.starts.directory(&i.id).unwrap_or(&i.directory));
@@ -440,8 +440,8 @@ fn header_in_with_toggle(
     let bar = row()
         .key(header_key(scope))
         .w_full()
-        .h(48.0)
-        .pl(10.0)
+        .h(session_view::style::HEADER_H)
+        .pl(session_view::style::HEADER_INSET)
         .pr(inset_end)
         .center_y()
         .motion(if session_view::style::settled_software() {
@@ -452,7 +452,10 @@ fn header_in_with_toggle(
         .child(collapsed_slot(s))
         .child(crumbs)
         .child(actions)
-        .children(scope.is_empty().then(|| el().key(ANCHOR).size(0.0, 28.0).pin(None, Some(10.0), Some(inset_end), None)));
+        .children(scope.is_empty().then(|| {
+            let anchor_y = (session_view::style::HEADER_H - 28.0) / 2.0;
+            el().key(ANCHOR).size(0.0, 28.0).pin(None, Some(anchor_y), Some(inset_end), None)
+        }));
     let bar = if super::chrome::chrome().sidebar_header() { bar.window_drag_thresholded() } else { bar };
     // Mounted as a pinned top overlay sibling of `timeline-area` (while non-sticky `header-spacer`
     // holds 48 pt clearance inside `scroll-{id}`; clamped sticky headers carry their own backdrop).
@@ -631,9 +634,9 @@ fn fit(
         let hdr_key = header_key(scope);
         // Fit against the destination, not every tick of the live spacer.
         let toggle = sidebar::collapsed_width(s);
-        let inset_end = if s.tab_layout().has_sidebar() { 10.0 } else { 12.0 };
+        let inset_end = session_view::style::HEADER_INSET;
         let saved = match state { HeaderFit::Compact { saved, .. } => saved, _ => 0.0 };
-        let reserved = 10.0 + inset_end + toggle + 6.0 + actions + title_w + saved;
+        let reserved = session_view::style::HEADER_INSET + inset_end + toggle + 6.0 + actions + title_w + saved;
         if rune::memo::layout_with(&hdr_key, move |r| {
             sanitize_width(r[2]).is_some_and(|w| (w - 22.0) * 0.6 <= w - reserved)
         })
