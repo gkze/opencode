@@ -17,6 +17,26 @@
         "bun",
         "install"
       ]
+    },
+    {
+      "paths": [
+        "packages/desktop/Cargo.lock"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "cd packages/desktop && cargo update --workspace"
+      ]
+    },
+    {
+      "paths": [
+        "packages/desktop/apps/desktop/assets/themes.json"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "bun packages/desktop/apps/desktop/tools/themes.ts \"$PWD/packages/ui/src/theme\" > packages/desktop/apps/desktop/assets/themes.json"
+      ]
     }
   ],
   "patches": [
@@ -82,9 +102,39 @@
       ]
     },
     {
+      "id": "vertical-tabs-header",
+      "branch": "rune-header-height",
+      "description": "feat(desktop): tighten vertical tabs header height",
+      "requires": [
+        "app-typography"
+      ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
       "id": "interactive-wordmark",
       "branch": "rune-wordmark",
       "description": "feat(desktop): add interactive blueprint trace and tactile relief to new-session wordmark",
+      "requires": [
+        "vertical-tabs-header"
+      ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
+      "id": "sidebar-session-limit",
+      "branch": "rune-sidebar-limit",
+      "description": "feat(desktop): increase sidebar session list limit",
       "verify": [
         [
           "sh",
@@ -106,12 +156,22 @@
         [
           "sh",
           "-c",
-          "cd packages/cli && bun test test/fork-version.test.ts test/fork-package.test.ts test/fork-updater.test.ts"
+          "cd packages/cli && bun test test/fork-version.test.ts test/fork-package.test.ts test/fork-updater.test.ts test/upgrade.test.ts test/updater-install.test.ts"
         ],
         [
           "bash",
           "-n",
           "script/fork/desktop.sh"
+        ],
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ],
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && OPENCODE_FORK=1 cargo check --locked -p opencode-feature-updater"
         ]
       ]
     }
