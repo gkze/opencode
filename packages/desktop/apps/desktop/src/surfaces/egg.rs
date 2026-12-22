@@ -102,7 +102,7 @@ mod web {
 
         /// The flat new-session OpenCode wordmark (`new-session/view.tsx:105-113`,
         /// `features/egg/src/view.rs`), without the interactive Easter egg.
-        pub fn wordmark(_s: &App, p: &Pal, width: f32, top: Option<f32>, _dark: bool) -> El {
+        pub fn wordmark(_s: &App, p: &Pal, width: f32, top: Option<f32>, _dark: bool, fx: Option<El>) -> El {
             let width = f64::from(if width > 0.0 { width } else { 1280.0 });
             let span = 0.8 * (width - 48.0).min(720.0);
             let content = (width - 48.0).min(880.0);
@@ -117,9 +117,12 @@ mod web {
             let at = [(sx - bx) as f32, (sy - by) as f32];
             let (stem, weak) = letter_colors(p);
             let (stem, weak) = (stem.alpha(stem.a * 0.16), weak.alpha(weak.a * 0.16));
-            let still = logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]);
+            let mark = match fx {
+                Some(fx_el) => fx_el.key("wordmark").absolute(at[0], at[1]),
+                None => logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]),
+            };
             let boxed =
-                el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes().child(still);
+                el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes().child(mark);
             row().key("wordmark-row").w_full().justify_center().child(boxed)
         }
 
