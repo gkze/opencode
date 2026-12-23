@@ -405,6 +405,7 @@ fn capture_timeline_quiet_input(s: &App, now: f64) -> TimelineQuietInput {
         .slots
         .try_untracked(&crate::view::splash::SPLASH)
         .is_some_and(|sp| !sp.is_revealed());
+    let wordmark_active = crate::view::wordmark::is_active(s);
     let active_sid = match Tracked::untracked(&s.route) {
         crate::Route::Session { id, .. } => Some(id.as_str()),
         _ => None,
@@ -449,6 +450,7 @@ fn capture_timeline_quiet_input(s: &App, now: f64) -> TimelineQuietInput {
         || store.has_active_playback()
         || session_view::timeline::projection_climbing()
         || splash_active
+        || wordmark_active
         || shells_busy;
     let transcript_cell = Tracked::id(&s.transcripts);
     let session_signal = s
