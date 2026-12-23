@@ -218,11 +218,11 @@ fn color_bits(c: Color) -> [u32; 4] {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[inline]
-fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u16) { crate::pages::pal_key(p) }
+fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u32) { crate::pages::pal_key(p) }
 
 #[cfg(target_arch = "wasm32")]
 #[inline]
-fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u16) { split_bridge::pal_key(p) }
+fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u32) { split_bridge::pal_key(p) }
 
 fn pal_stamp(p: &Pal) -> u64 {
     let mut h = DefaultHasher::new();

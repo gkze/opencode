@@ -37,7 +37,8 @@ pub fn terminal_font_style(knobs: &Knobs) -> (u8, TextStyle) {
     let custom = CUSTOM.get();
     // A typed family measures apart from the knob's faces.
     let choice = if custom.is_some() { 200 } else { knobs.get(&TERM_FONT).round() as u8 };
-    let size = knobs.get(&TERM_SIZE).clamp(10.0, 22.0);
+    let size = opencode_ui::readability::mono_font_size()
+        .map_or_else(|| knobs.get(&TERM_SIZE).clamp(10.0, 22.0), f32::from);
     // ghostty-web's cell: the face's ascent and descent, 18 px at Desktop's 14 px.
     let lh = (size * 1.3).round();
     let family = match choice {

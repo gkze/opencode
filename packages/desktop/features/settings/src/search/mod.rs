@@ -486,6 +486,9 @@ const CUSTOM_ROWS: &[Row] = &[
     (Page::Appearance, "settings-ui-font", key!("settings.general.row.uiFont.title"), None, None, "interface typeface"),
     (Page::Appearance, "settings-code-font", key!("settings.general.row.font.title"), None, None, "code typeface"),
     (Page::Appearance, "settings-terminal-font", key!("settings.general.row.terminalFont.title"), None, None, "terminal typeface"),
+    (Page::Appearance, "settings-font-size", key!("rune.settings.appearance.row.fontSize.title"), None, None, "text size prose messages composer accessibility"),
+    (Page::Appearance, "settings-mono-font-size", key!("rune.settings.appearance.row.monoFontSize.title"), None, None, "code diff terminal monospace text size accessibility"),
+    (Page::Appearance, "settings-line-height", key!("rune.settings.appearance.row.lineHeight.title"), None, None, "spacing leading accessibility"),
     (Page::Appearance, "settings-zoom", key!("settings.appearance.row.zoom.title"), None, None, "scale size text font larger bigger accessibility"),
     (Page::Appearance, "settings-text-renderer", key!("rune.textRendering.title"), None, Some(key!("rune.textRendering.description")), "font antialiasing smoothing windfoil directwrite cleartype retina"),
     #[cfg(not(target_arch = "wasm32"))]
@@ -746,4 +749,3 @@ pub fn key(s: &mut dyn SettingsHost, ev: &KeyEvent, tx: &mut Tx) -> bool {
 fn active_index(list: &[Entry], highlighted: Option<&str>) -> usize {
     highlighted.and_then(|id| list.iter().position(|e| e.id == id)).unwrap_or(0)
 }
-

@@ -35,7 +35,7 @@ pub struct AboutCoreOps {
     build_version: fn() -> &'static str,
     open_external: fn(&mut dyn SettingsHost, &str, &mut Tx),
     dialog_close_button: fn(&Pal, &'static str, ClosePressFn) -> El,
-    pal_key: fn(&Pal) -> (usize, u64, bool, bool, bool, u16),
+    pal_key: fn(&Pal) -> (usize, u64, bool, bool, bool, u32),
 }
 
 #[derive(Clone, Copy)]
@@ -102,7 +102,7 @@ pub(super) fn dialog_close_button(p: &Pal, key: &'static str, press: ClosePressF
 }
 
 #[inline]
-pub(super) fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u16) {
+pub(super) fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u32) {
     match CORE_OPS.get() { Some(core) => (core.pal_key)(p), None => (0, 0, false, false, false, 0) }
 }
 

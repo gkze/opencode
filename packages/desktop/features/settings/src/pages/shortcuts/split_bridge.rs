@@ -51,7 +51,7 @@ pub struct ShortcutsCoreOps {
     has_leader_modifier: fn(Chord) -> bool,
     cancel_on_input_focus: fn(&mut dyn SettingsHost, &mut Tx),
     reveal_stamp: fn(&dyn SettingsHost) -> Option<(&str, bool)>,
-    pal_key: fn(&Pal) -> (usize, u64, bool, bool, bool, u16),
+    pal_key: fn(&Pal) -> (usize, u64, bool, bool, bool, u32),
     compact: fn() -> bool,
     header_beside: fn(&Pal, &str, &str, El) -> El,
     section: fn(&Pal, &str, Option<&str>, El) -> El,
@@ -154,7 +154,7 @@ pub(super) fn reveal_stamp(s: &dyn SettingsHost) -> Option<(&str, bool)> {
     match CORE_OPS.get() { Some(core) => (core.reveal_stamp)(s), None => None }
 }
 #[inline]
-pub(super) fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u16) {
+pub(super) fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u32) {
     match CORE_OPS.get() { Some(core) => (core.pal_key)(p), None => (0, 0, false, false, false, 0) }
 }
 #[inline]
