@@ -9,7 +9,6 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::cell::Cell;
-#[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
@@ -19,10 +18,10 @@ use opencode_kernel::Slot;
 use rune::machine::Effects;
 #[cfg(not(target_arch = "wasm32"))]
 use rune::time::Instant;
-use rune::{Cx, El, Tx};
+use rune::{Color, Cx, El, LineCap, LineJoin, Path, Shape, StrokeStyle, Tx};
 #[cfg(not(target_arch = "wasm32"))]
 use rune::{
-    Anim, Color, Direction, Easing, LineCap, LineJoin, Path, Shape, StrokeStyle, Transition,
+    Anim, Direction, Easing, Transition,
     WakeKey, canvas, el,
 };
 
@@ -94,15 +93,12 @@ const DRAW_STEP_INTERVAL: Duration = Duration::from_millis(16);
 #[cfg(not(target_arch = "wasm32"))]
 const SPLASH_WAKE_KEY: WakeKey = WakeKey::new(0x7370_6c73_685f_7730);
 
-#[cfg(not(target_arch = "wasm32"))]
 const WORDMARK_VIEW_W: f32 = 234.0;
-#[cfg(not(target_arch = "wasm32"))]
 const WORDMARK_VIEW_H: f32 = 42.0;
 
 /// Exact 8-path `234×42` OpenCode wordmark outline (`packages/app/src/new-session/wordmark.tsx:16-67`),
 /// matching `features/egg/src/view.rs::logo_at`'s integer `78×14` pitch grid vertex-for-vertex so the
 /// splash outline and New Session wordmark overlap with zero sub-pixel shift.
-#[cfg(not(target_arch = "wasm32"))]
 const WORDMARK_PATHS: [&str; 8] = [
     "M18 12H6V30H18V12ZM24 36H0V6H24V36Z",
     "M36 30H48V12H36V30ZM54 36H36V42H30V6H54V36Z",
@@ -114,7 +110,6 @@ const WORDMARK_PATHS: [&str; 8] = [
     "M216 12V18H228V12H216ZM234 24H216V30H234V36H210V6H234V24Z",
 ];
 
-#[cfg(not(target_arch = "wasm32"))]
 fn wordmark_paths() -> &'static [Path; 8] {
     static PARSED: OnceLock<[Path; 8]> = OnceLock::new();
     PARSED.get_or_init(|| std::array::from_fn(|i| Path::from_svg(WORDMARK_PATHS[i])))
@@ -555,8 +550,7 @@ fn wordmark_rect(s: &App, cx: &Cx<App>, safe: [f32; 4]) -> ([f32; 2], [f32; 4]) 
 /// Builds the 8-path `234×42` outlined OpenCode wordmark trimmed to normalized `progress` (`0..=1`),
 /// matching SVG `pathLength="1"` (`wordmark.tsx:24-56`, `splash.css:1-14`) with a non-scaling `1.0`
 /// stroke (`Shape::view_box` preserves point stroke width).
-#[cfg(not(target_arch = "wasm32"))]
-fn wordmark_shape(color: Color, progress: f32) -> Shape {
+pub(super) fn wordmark_shape(color: Color, progress: f32) -> Shape {
     let paths = wordmark_paths();
     let style = StrokeStyle::new().with_cap(LineCap::Butt).with_join(LineJoin::Miter);
     let p = progress.clamp(0.0, 1.0);
