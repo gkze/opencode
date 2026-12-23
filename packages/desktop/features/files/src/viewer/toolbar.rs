@@ -359,9 +359,9 @@ fn artifact_toolbar_inner(p: &Pal, spec: ArtifactToolbarSpec<'_>, hooks: &Artifa
         .child(actions);
     row()
         .w_full()
-        .h(44.0)
-        .pl(20.0)
-        .pr(12.0)
+        .h(opencode_ui::style::HEADER_H)
+        .pl(12.0)
+        .pr(opencode_ui::style::HEADER_INSET)
         .gap(12.0)
         .center_y()
         // Plain text and code sit on the code view's ground, not the artifact surface
