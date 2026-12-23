@@ -371,9 +371,15 @@ impl App {
         });
         let saved_context = if command.is_none() { self.composer_ext.attach.context.clone() } else { Vec::new() };
         let context: Vec<_> = if command.is_none() { commented.chain(crate::add_selection::take(self)).collect() } else { Vec::new() };
-        let text = match &command {
+        let raw_text = match &command {
             Some((_, args)) => args.clone(),
             None => opencode_kit::quote::model_text(&attachments::path_lines(&wire.text, &refs), &quotes),
+        };
+        let text = session_view::composer::normalize_bullet_markdown(&raw_text).into_owned();
+        let display_text = if wire.marks.is_empty() {
+            session_view::composer::normalize_bullet_markdown(&wire.display).into_owned()
+        } else {
+            wire.display.clone()
         };
         // Direct sends from a floating/inline comment field launch from that field; otherwise a
         // prompt of only composer quote chips leaves from its first chip, and any other from `"prompt"`.
@@ -394,7 +400,7 @@ impl App {
                 .collect(),
             agents: wire.agents,
             skills: wire.skills,
-            display_text: Some(wire.display.clone()),
+            display_text: Some(display_text),
             delivery: None,
             attachments: refs,
             command: command.map(|(name, _)| name),
@@ -444,7 +450,7 @@ impl App {
             let typed = matches!(origin, PromptOrigin::Editor) && from == "prompt" && self.session_executing(&id)
                 && prompt.files.is_empty() && prompt.attachments.is_empty()
                 && prompt.comments.is_empty()
-                && prompt.agents.is_empty() && prompt.skills.is_empty() && wire.display == text;
+                && prompt.agents.is_empty() && prompt.skills.is_empty() && prompt.display_text.as_deref() == Some(text.as_str());
             let admitted = self.admit_with(&id, prompt, if queue { Delivery::Queue } else { Delivery::Steer }, queue_first);
             if admitted {
                 if clear_draft {
