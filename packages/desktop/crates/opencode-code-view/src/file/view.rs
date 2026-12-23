@@ -16,7 +16,7 @@ pub(crate) use gutter::line_may_break_vertically;
 use super::pose::PoseRoute;
 use super::state::{CodeDocState, Content, FileMatch};
 use crate::notes::LineNotes;
-use crate::{CodeLook, LINE_H, TraceHooks, expand_tabs};
+use crate::{CodeLook, TraceHooks, expand_tabs};
 
 /// Hard UTF-8 byte ceiling shaped per visual line in `code_col_base` so multi-megabyte minified
 /// single-line files never allocate ~80 MB in the text shaper. Oversized lines window around the
@@ -156,7 +156,7 @@ impl<S: 'static> CodeBuildOps for CodeBuildHooks<'_, S> {
         });
         list.virtual_rows_key_with(
             bands,
-            LINE_H * crate::prepared::BAND_LINES as f32,
+            crate::line_h() * crate::prepared::BAND_LINES as f32,
             move |s: &S, b, emit| key_get(s).emit_band_key(b, emit),
             move |s: &S, b| build_inner.band(s, b),
         )

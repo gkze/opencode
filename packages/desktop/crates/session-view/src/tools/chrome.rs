@@ -12,7 +12,7 @@ use crate::detail::Detail;
 use crate::disclosure::{Disclosure, Disclosures};
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{HOVER_FADE, INSTANT, TOOL_CODE, UI, arrow, readable};
+use crate::style::{HOVER_FADE, INSTANT, UI, arrow, readable, tool_code_font};
 
 #[inline(never)]
 pub(super) fn default_open_in(d: Detail, c: &Call) -> bool {
@@ -182,7 +182,7 @@ pub(super) fn trigger_button_face(
             el().key("command-slot")
                 .grow(1.0)
                 .min_w(0.0)
-                .h(TOOL_CODE.line_px()),
+                .h(tool_code_font().line_px()),
         );
     }
     let mut a11y_label = toggles.then(|| t.title.into_owned());
@@ -223,7 +223,7 @@ pub(super) fn trigger_button_face(
         // `basic-tool.css:111` sets `font-variant-numeric: tabular-nums` (inherited under
         // `message-part.css:1438`), which in Inter widens digits and operators (`=`, `/`, `*`).
         let font = if t.code {
-            TOOL_CODE
+            tool_code_font()
         } else {
             UI.features("\"tnum\"")
         };
@@ -301,9 +301,10 @@ pub(super) fn trigger_button_face(
         }
         words = words.child(badge);
     }
+    let trig_h = if t.console_command { 28.0_f32.max(tool_code_font().line_px()) } else { 28.0 };
     let mut button = row()
         .key(id)
-        .h(28.0)
+        .h(trig_h)
         .gap(if t.compact { 6.0 } else { 0.0 })
         .center_y()
         .shrink()
@@ -311,7 +312,7 @@ pub(super) fn trigger_button_face(
         .frame_motion(INSTANT);
     if t.console_command {
         button = button.grow(1.0);
-        words = words.grow(1.0).h(TOOL_CODE.line_px());
+        words = words.grow(1.0).h(tool_code_font().line_px());
     }
     button = button.child(words);
     if let Some(label) = a11y_label {
