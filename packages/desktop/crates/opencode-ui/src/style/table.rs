@@ -16,7 +16,7 @@ use crate::readability::{TableColumns, TableLook, TableWidth};
 /// fading scrolling edges per [`crate::readability::TableFade`] (`24 pt` by default), and leaving
 /// row hover off for read-only text.
 pub(super) fn apply_table_look(md: MarkdownStyle, p: &Pal, k: &rune_kit::Kit) -> MarkdownStyle {
-    let body_font = TextStyle { weight: 440.0, tracking: -0.04, ..k.ty.ui_compact }.lh(18.0);
+    let body_font = crate::readability::prose(TextStyle { weight: 440.0, tracking: -0.04, ..k.ty.ui_compact }.lh(18.0));
     let hug = crate::readability::table_hug();
     let fade = crate::readability::table_fade().points();
     let shrink = match crate::readability::table_columns() {

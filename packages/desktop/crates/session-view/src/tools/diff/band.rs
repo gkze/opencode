@@ -23,7 +23,7 @@ use rustc_hash::{FxHashMap, FxHasher};
 
 use super::super::diff_cache::{DiffLineHighlights, Item, PreparedDiff};
 use super::keys::fmt_line_no;
-use super::{Look, ROW, TAB, TabStops, expand_tabs};
+use super::{Look, TAB, TabStops, expand_tabs};
 use crate::style::readable;
 
 /// Maximum logical lines coalesced into one unwrapped inline diff band (matches
@@ -48,9 +48,9 @@ enum RowTone {
 }
 
 thread_local! {
-    /// Cached `(font_epoch, verified_cell_advance)` for `CODE.lh(ROW)` so fixed-pitch monospace
-    /// verification runs once per font-epoch change rather than per diff card.
-    static MONO_ADVANCE: Cell<(u64, Option<f32>)> = const { Cell::new((u64::MAX, None)) };
+    /// Cached `(font_epoch, size_bits, verified_cell_advance)` for `look.font` so fixed-pitch
+    /// monospace verification runs once per font-epoch or font-size change rather than per diff card.
+    static MONO_ADVANCE: Cell<(u64, u32, Option<f32>)> = const { Cell::new((u64::MAX, 0, None)) };
     /// Last live 16-pt width bucket per `(store_id, scope)`, reused while `timeline-estimate-width`
     /// holds layout during a horizontal divider drag or width spring.
     static LAST_BUCKET: RefCell<FxHashMap<BucketKey, u32>> = RefCell::new(FxHashMap::default());
@@ -135,9 +135,10 @@ fn write_bucket(key: BucketKey, value: Option<u32>) {
 /// or `None` when fonts are unmeasured or the active code font is proportional (`!fixed_pitch`).
 fn verified_mono_advance(font: rune::TextStyle) -> Option<f32> {
     let ep = rune::text::font_epoch();
+    let sb = font.size.to_bits();
     MONO_ADVANCE.with(|cell| {
-        let (cached_ep, cached_adv) = cell.get();
-        if cached_ep == ep {
+        let (cached_ep, cached_sb, cached_adv) = cell.get();
+        if cached_ep == ep && cached_sb == sb {
             return cached_adv;
         }
         let (advances, widest, fixed_pitch) = rune::text::ascii_metrics(font)?;
@@ -147,7 +148,7 @@ fn verified_mono_advance(font: rune::TextStyle) -> Option<f32> {
         } else {
             None
         };
-        cell.set((ep, verified));
+        cell.set((ep, sb, verified));
         verified
     })
 }
@@ -509,7 +510,8 @@ pub(super) fn band_el(
     let p = &look.p;
     let len = slice.len().min(BAND_LINES);
     let slice = &slice[..len];
-    let band_h = len as f32 * ROW;
+    let row_h = look.row_h;
+    let band_h = len as f32 * row_h;
 
     let mut tones = [RowTone::Neutral; BAND_LINES];
     let mut num_buf = String::with_capacity(len * 6);
@@ -721,9 +723,9 @@ pub(super) fn band_el(
         let tone = tones[run_start];
         if tone == RowTone::Neutral {
             let mut hov = el()
-                .absolute(0.0, run_start as f32 * ROW)
+                .absolute(0.0, run_start as f32 * row_h)
                 .w_full()
-                .h(ROW)
+                .h(row_h)
                 .hover(p.diff.hover);
             if run_start + 1 == len && bottom_r > 0.0 {
                 hov = hov.corners([0.0, 0.0, bottom_r, bottom_r]);
@@ -741,8 +743,8 @@ pub(super) fn band_el(
             RowTone::Removed => (p.diff.del_line, p.diff.del_bar),
             RowTone::Neutral => unreachable!(),
         };
-        let run_y = run_start as f32 * ROW;
-        let run_h = (run_end - run_start) as f32 * ROW;
+        let run_y = run_start as f32 * row_h;
+        let run_h = (run_end - run_start) as f32 * row_h;
         let round_here = run_end == len && bottom_r > 0.0;
         let mut bg = el()
             .absolute(0.0, run_y)

@@ -11,7 +11,7 @@ use rune::{El, Tx, col, el, icon, row};
 use rune_kit::MarkdownStyle;
 use rune_theme_opencode::icons as ic;
 
-use super::{CODE, HOVER_FADE, content_w, hover_none, sides};
+use super::{HOVER_FADE, content_w, hover_none, sides};
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
@@ -463,28 +463,30 @@ pub(super) fn shared_markdown_style(style: &MarkdownStyle) -> Rc<MarkdownStyle> 
 fn code_line_width_cached(source: &str) -> f32 {
     const KEPT: usize = 512;
     thread_local! {
-        static CACHE: RefCell<crate::timeline::lru::SessionLru<(u64, usize, u64), f32, KEPT>> =
+        static CACHE: RefCell<crate::timeline::lru::SessionLru<(u64, usize, u64, u32), f32, KEPT>> =
             RefCell::new(crate::timeline::lru::SessionLru::new());
-        static PITCH: Cell<Option<(u64, bool, f32)>> = const { Cell::new(None) };
+        static PITCH: Cell<Option<(u64, u32, bool, f32)>> = const { Cell::new(None) };
     }
     if source.is_empty() {
         return 0.0;
     }
+    let code = crate::style::code_font();
+    let size_bits = code.size.to_bits();
     let epoch = rune::text::font_epoch();
     let mut h = DefaultHasher::new();
     source.hash(&mut h);
-    let key = (h.finish(), source.len(), epoch);
+    let key = (h.finish(), source.len(), epoch, size_bits);
     CACHE.with_borrow_mut(|c| {
         *c.get_or_insert_with(key, || {
             let (fixed_pitch, wide_ascii) = match PITCH.get() {
-                Some((e, fp, wa)) if e == epoch => (fp, wa),
+                Some((e, sb, fp, wa)) if e == epoch && sb == size_bits => (fp, wa),
                 _ => {
-                    let w0 = rune::text::measure("0", &[], CODE, None).0;
-                    let wi = rune::text::measure("i", &[], CODE, None).0;
-                    let ww = rune::text::measure("W", &[], CODE, None).0;
+                    let w0 = rune::text::measure("0", &[], code, None).0;
+                    let wi = rune::text::measure("i", &[], code, None).0;
+                    let ww = rune::text::measure("W", &[], code, None).0;
                     let fp = w0 > 0.0 && (w0 - wi).abs() < 0.01 && (w0 - ww).abs() < 0.01;
-                    let wa = w0.max(wi).max(ww).max(CODE.size) * 1.1;
-                    PITCH.set(Some((epoch, fp, wa)));
+                    let wa = w0.max(wi).max(ww).max(code.size) * 1.1;
+                    PITCH.set(Some((epoch, size_bits, fp, wa)));
                     (fp, wa)
                 }
             };
@@ -515,12 +517,12 @@ fn code_line_width_cached(source: &str) -> f32 {
                     {
                         continue;
                     } else {
-                        max_w = max_w.max(rune::text::measure(line, &[], CODE, None).0);
+                        max_w = max_w.max(rune::text::measure(line, &[], code, None).0);
                     }
                 }
             }
             if let Some((_, line)) = widest_ascii {
-                max_w = max_w.max(rune::text::measure(line, &[], CODE, None).0);
+                max_w = max_w.max(rune::text::measure(line, &[], code, None).0);
             }
             max_w
         })

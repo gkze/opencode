@@ -134,7 +134,7 @@ impl<S: 'static> DiffBuildOps for DiffBuildHooks<'_, S> {
     fn build_diff_view(&self, cfg: DiffViewConfig, p: &Pal, k: &rune_kit::Kit) -> El {
         let (sg, sm, mg) = (self.get.clone(), self.get_mut.clone(), self.get.clone());
         let mut dv = DiffView::new(move |s: &S| &(sg)(s).state, move |s: &mut S| &mut (sm)(s).state)
-            .key(cfg.key).look(cfg.look).syntax_theme(cfg.syntax).code_font(CODE_FONT)
+            .key(cfg.key).look(cfg.look).syntax_theme(cfg.syntax).code_font(opencode_ui::readability::scale_mono(CODE_FONT).lh(crate::line_h()))
             .fold_row(FoldRow::LineInfo).labels(diff_label).sticky_headers(cfg.sticky_cap)
             .whole(cfg.whole).header_height(cfg.header_h).scroll_bar_styled(cfg.bar)
             .marks(move |s: &S, f, at| (mg)(s).find_marks(f, at));
@@ -256,11 +256,9 @@ enum NoteGutters {
 
 impl NoteGutters {
     fn probe_width(state: &DiffState, file: usize) -> f32 {
-        thread_local! {
-            static PROBE: DiffView<DiffState> =
-                DiffView::new(|s: &DiffState| s, |s: &mut DiffState| s).code_font(CODE_FONT);
-        }
-        PROBE.with(|dv| dv.annotation_gutter_w(state, file))
+        DiffView::new(|s: &DiffState| s, |s: &mut DiffState| s)
+            .code_font(opencode_ui::readability::scale_mono(CODE_FONT).lh(crate::line_h()))
+            .annotation_gutter_w(state, file)
     }
 
     fn for_doc(st: &DiffDocState) -> Self {
@@ -482,7 +480,7 @@ pub fn row_base_height(doc: &DiffDocState, i: usize) -> f32 {
     row_base_height_impl(doc, i)
 }
 pub(super) fn row_base_height_impl(doc: &DiffDocState, i: usize) -> f32 {
-    match state_ops::row_meta(&doc.state, i + flat_offset(doc)).map(|m| m.kind) { Some(DiffRowKind::FileHeader) => HEADER_H, Some(DiffRowKind::FileNote) => NOTE_H, Some(DiffRowKind::Gap(_)) => GAP_H, _ => LINE_H }
+    match state_ops::row_meta(&doc.state, i + flat_offset(doc)).map(|m| m.kind) { Some(DiffRowKind::FileHeader) => HEADER_H, Some(DiffRowKind::FileNote) => NOTE_H, Some(DiffRowKind::Gap(_)) => GAP_H, _ => crate::line_h() }
 }
 
 fn style_narrow_code_text(ct: El, l: &CodeLook) -> El {

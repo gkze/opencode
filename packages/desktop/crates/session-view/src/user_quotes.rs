@@ -32,7 +32,7 @@ const BAR_GAP: f32 = 8.0;
 
 const QUOTE_BRACKET_KEPT: usize = 256;
 type TextDigest = (u64, u64, usize);
-type QuoteBracketKey = (TextDigest, bool, [u32; 3], u16, u64, bool);
+type QuoteBracketKey = (TextDigest, bool, [u32; 3], u32, u64, bool);
 type QuoteBracket = (u8, Option<f32>, Option<f32>);
 type QuoteBracketCache = StampCache<QuoteBracketKey, QuoteBracket, QUOTE_BRACKET_KEPT>;
 
