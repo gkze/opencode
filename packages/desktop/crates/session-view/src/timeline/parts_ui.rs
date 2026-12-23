@@ -27,7 +27,7 @@ pub(super) fn user_bubble_shell(
         if above { 4.0 } else { 10.0 },
         if below { 4.0 } else { 10.0 },
     );
-    let fill = if pending { p.layer1 } else { p.layer2 };
+    let fill = if pending { p.layer1 } else { crate::palette::token(p.dark, "user-bubble").unwrap_or(p.layer2) };
     let mut bubble = col()
         .key("bubble")
         .px(12.0)
