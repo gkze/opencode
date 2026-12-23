@@ -23,7 +23,7 @@ struct WordmarkParts {
     lifted: bool,
 }
 
-fn wordmark_parts(s: &dyn EggHost, p: &Pal, width: f32, top: Option<f32>, dark: bool) -> WordmarkParts {
+fn wordmark_parts(s: &dyn EggHost, p: &Pal, width: f32, top: Option<f32>, dark: bool, fx: Option<El>) -> WordmarkParts {
     let geo = rest_geo(width, top, dark);
     s.egg().rest.set(geo);
     let stage = geo.stage();
@@ -41,9 +41,13 @@ fn wordmark_parts(s: &dyn EggHost, p: &Pal, width: f32, top: Option<f32>, dark: 
     let still = logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]);
     // While the egg draws the letters (or the board stands in for them), the page's own hide at
     // once, in the frame the egg's show: never both, never a fade between.
-    boxed = boxed.child(match live {
-        None => still,
-        Some(l) => still.opacity(if l.page.flat == super::Flat::Page { 1.0 } else { 0.0 }).opacity_motion(Anim::INSTANT),
+    let egg_flat = live.is_none_or(|l| l.page.flat == super::Flat::Page);
+    boxed = boxed.child(match (fx, egg_flat) {
+        (Some(fx_el), true) => fx_el.key("wordmark").absolute(at[0], at[1]),
+        _ => match live {
+            None => still,
+            Some(l) => still.opacity(if l.page.flat == super::Flat::Page { 1.0 } else { 0.0 }).opacity_motion(Anim::INSTANT),
+        },
     });
     if live.is_some() {
         boxed = boxed.child(el().key("egg-mid").transition(Transition::none()).absolute(at[0], at[1]).size(234.0 * k, 42.0 * k).effect(gpu::MID).a11y_hidden());
@@ -98,8 +102,8 @@ fn wordmark_row(boxed: El, lifted: bool) -> El {
 /// 234:42; the logo inside is 78x14 whole-point pitches, `max(3, round(box / 78))`, its origin
 /// rounded in the panel (`fitStage`). `width` and `height` are the panel's, from the last layout;
 /// `top` is the box's top in the panel.
-pub fn wordmark<H: EggHost + 'static>(s: &H, p: &Pal, width: f32, top: Option<f32>, dark: bool) -> El {
-    let WordmarkParts { mut boxed, geo, stage, near, grip, lifted } = wordmark_parts(s, p, width, top, dark);
+pub fn wordmark<H: EggHost + 'static>(s: &H, p: &Pal, width: f32, top: Option<f32>, dark: bool, fx: Option<El>) -> El {
+    let WordmarkParts { mut boxed, geo, stage, near, grip, lifted } = wordmark_parts(s, p, width, top, dark, fx);
     if let Some((near, zone)) = near {
         boxed = boxed.child(
             near.on_pointer_move_local(move |s: &mut H, e: PointerEvent, tx: &mut Tx| {

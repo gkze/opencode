@@ -2,7 +2,6 @@
 //! OpenCode Desktop's v2 styles (`packages/app`, `packages/session-ui`, `packages/ui` tokens).
 
 use crate::pickers::PickerHost as _;
-
 use rune::{
     Color, Cursor, Cx, Drag, El, Icon, Key, Phase,
     Align, Side, Spring, TextStyle, Tx, col, el, icon, row, spacer, text,
@@ -45,6 +44,7 @@ pub(crate) mod tab_strip;
 pub(crate) mod tab_preview;
 mod titlebar;
 mod window_slots;
+pub(crate) mod wordmark;
 
 pub(crate) use chrome::*;
 pub(crate) use palette_sync::{WindowPalette, sync_window_palette};
