@@ -56,7 +56,7 @@ const OPEN_FADE: Anim = Anim::new(Curve::tween(
 /// How far the open side card's elevation shows past the side region's start edge.
 const SIDE_BLEED: f32 = 4.0;
 /// Corner radius of the raised side card and its fade scrim.
-const CARD_RADIUS: f32 = 10.0;
+const CARD_RADIUS: f32 = opencode_ui::style::CARD_RADIUS;
 
 pub(super) struct SideFramePrep {
     pub on_session: bool,

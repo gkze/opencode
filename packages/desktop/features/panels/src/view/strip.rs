@@ -152,17 +152,19 @@ fn prepare_tab_bar(
     shown_new_id: Option<&str>,
     live_new_len: usize,
     reserve_toggle: bool,
+    compact: bool,
     in_strip: bool,
     focused: bool,
 ) -> TabBarPrep {
     // Desktop's panel strip (`tabs.css`, `#review-panel` / `#bottom-panel`): 28 tall tabs 8 apart
-    // from a 12 inset, the "+" after the last. The tabs share the room evenly, none wider than
-    // its content nor narrower than 72 (`tabs.css:501`); past that the strip scrolls, the "+"
-    // staying at its end, and each edge feathers by as much as is scrolled past it, up to 24
-    // (`tab-strip-scroll.ts`).
+    // from a `HEADER_INSET` (4 pt) inset, the "+" after the last. The tabs share the room evenly,
+    // none wider than its content nor narrower than 72 (`tabs.css:501`); past that the strip
+    // scrolls, the "+" staying at its end, and each edge feathers by as much as is scrolled past
+    // it, up to 24 (`tab-strip-scroll.ts`).
     let keys = pane_keys(pane);
     let controls = pane == SessionPane::Bottom || reserve_toggle;
-    let room = pane_w - 24.0 - if controls { 36.0 } else { 0.0 } - 36.0;
+    let pad_x = if compact { 8.0 } else { opencode_ui::style::HEADER_INSET };
+    let room = pane_w - 2.0 * pad_x - if controls { 36.0 } else { 0.0 } - 36.0;
     let new_natural = new_tab_natural();
     let active_of =
         |e: &ResolvedEntry| shown_new_id.is_none() && pane_active == Some(e.key.as_str());
@@ -320,6 +322,7 @@ fn assemble_tab_bar(
     [start_fade, end_fade]: [Live<f32>; 2],
     strip: El,
     add_btn: El,
+    has_tabs: bool,
     compact: bool,
     end_slots: Vec<El>,
     trailing: Option<El>,
@@ -363,14 +366,14 @@ fn assemble_tab_bar(
         .child(viewport)
         .child(start_scrim)
         .child(end_scrim);
-    let strip = strip.child(viewport_frame).child(add_btn);
+    let strip = if has_tabs { strip.child(viewport_frame).child(add_btn) } else { strip.child(add_btn) };
     // Every pane's strip is `--tabs-bar-height` tall (or compact 28 pt for Bottom tape).
     let bar_h = if compact {
         crate::width::COMPACT_BOTTOM_BAR_H
     } else {
-        48.0
+        opencode_ui::style::HEADER_H
     };
-    let pad_x = if compact { 8.0 } else { 12.0 };
+    let pad_x = if compact { 8.0 } else { opencode_ui::style::HEADER_INSET };
     let gap = if compact { 4.0 } else { 8.0 };
     let controls = (!end_slots.is_empty() || trailing.is_some()).then(|| {
         row()
@@ -464,7 +467,7 @@ pub(super) fn tab_bar<H: PanelsHost + 'static>(
 #[inline(never)]
 fn tab_bar_inner(host: &dyn PanelsHost, ops: &dyn TabBarOps, p: &Pal, args: TabBarInput<'_>) -> El {
     let TabBarInput { pane, session_id, pane_w, entries, pane_active, shown_new_id, live_new, reserve_toggle, compact, in_strip, focused } = args;
-    let prep = prepare_tab_bar(host, p, pane, session_id, pane_w, entries, pane_active, shown_new_id, live_new.len(), reserve_toggle, in_strip, focused);
+    let prep = prepare_tab_bar(host, p, pane, session_id, pane_w, entries, pane_active, shown_new_id, live_new.len(), reserve_toggle, compact, in_strip, focused);
     let (slot, lead, scroll_key, total_tabs, overflowing) = (prep.slot, prep.lead, prep.scroll_key, prep.total_tabs, prep.overflowing);
     let (wheel_at, laid_at) = (prep.at.clone(), prep.at.clone());
     let sid: Rc<str> = Rc::from(session_id);
@@ -504,7 +507,7 @@ fn tab_bar_inner(host: &dyn PanelsHost, ops: &dyn TabBarOps, p: &Pal, args: TabB
         None
     };
     let end_slots = host.panel_end_slots(p, session_id, pane);
-    let bar = assemble_tab_bar(p, prep.keys, viewport, fades, strip, add_btn, compact, end_slots, trailing);
+    let bar = assemble_tab_bar(p, prep.keys, viewport, fades, strip, add_btn, total_tabs > 0, compact, end_slots, trailing);
     if pane == SessionPane::Side && !compact && host.panel_header_window_drag() { bar.window_drag_thresholded() } else { bar }
 }
 
