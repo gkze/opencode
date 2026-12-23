@@ -430,6 +430,47 @@ fn view_inner(s: &dyn SettingsHost, ops: &dyn AppearanceOps, p: &Pal) -> El {
             ),
         ),
         (
+            "settings-font-size",
+            setting(p, "settings-font-size", t!("rune.settings.appearance.row.fontSize.title"),
+                t!("rune.settings.appearance.row.fontSize.description"),
+                ops.select_row(p, SelectArgs { key: "settings-font-size-select", label: t!("rune.settings.appearance.row.fontSize.title"), options:
+                    (crate::FONT_SIZE_MIN..=crate::FONT_SIZE_MAX).map(|n| (n.to_string(), format!("{n} px"))).collect(),
+                    current: &st.font_size.to_string(), pick: |s, id, tx| {
+                        tx.instant();
+                        if let Ok(n) = id.parse::<u16>() {
+                            crate::change_settings(s, |x| x.font_size = n.clamp(crate::FONT_SIZE_MIN, crate::FONT_SIZE_MAX));
+                        }
+                    } })),
+        ),
+        (
+            "settings-mono-font-size",
+            setting(p, "settings-mono-font-size", t!("rune.settings.appearance.row.monoFontSize.title"),
+                t!("rune.settings.appearance.row.monoFontSize.description"),
+                ops.select_row(p, SelectArgs { key: "settings-mono-font-size-select", label: t!("rune.settings.appearance.row.monoFontSize.title"), options:
+                    std::iter::once(("default".to_owned(), t!("common.default").to_string()))
+                        .chain((crate::FONT_SIZE_MIN..=crate::FONT_SIZE_MAX).map(|n| (n.to_string(), format!("{n} px"))))
+                        .collect(),
+                    current: &st.mono_font_size.map_or_else(|| "default".to_owned(), |n| n.to_string()), pick: |s, id, tx| {
+                        tx.instant();
+                        let size = id.parse::<u16>().ok().map(|n| n.clamp(crate::FONT_SIZE_MIN, crate::FONT_SIZE_MAX));
+                        crate::change_settings(s, |x| x.mono_font_size = size);
+                    } })),
+        ),
+        (
+            "settings-line-height",
+            setting(p, "settings-line-height", t!("rune.settings.appearance.row.lineHeight.title"),
+                t!("rune.settings.appearance.row.lineHeight.description"),
+                ops.select_row(p, SelectArgs { key: "settings-line-height-select", label: t!("rune.settings.appearance.row.lineHeight.title"), options:
+                    std::iter::once(("default".to_owned(), t!("common.default").to_string()))
+                        .chain(crate::LineHeight::choices().map(|h| (h.ratio().to_string(), format!("{:.1}", h.ratio()))))
+                        .collect(),
+                    current: &st.line_height.map_or_else(|| "default".to_owned(), |h| h.ratio().to_string()), pick: |s, id, tx| {
+                        tx.instant();
+                        let height = id.parse::<f64>().ok().and_then(crate::LineHeight::from_ratio);
+                        crate::change_settings(s, |x| x.line_height = height);
+                    } })),
+        ),
+        (
             "settings-zoom",
             setting(
                 p,

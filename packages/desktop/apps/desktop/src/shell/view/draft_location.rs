@@ -24,7 +24,7 @@ const ONBOARDING: &str = "workspace-onboarding";
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct PathFitKey {
     locale: &'static str,
-    readability: u16,
+    readability: u32,
     font_epoch: u64,
     system_fonts: bool,
     scale_bits: u32,
