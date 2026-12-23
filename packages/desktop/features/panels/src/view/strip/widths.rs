@@ -15,6 +15,20 @@ use crate::state::ResolvedEntry;
 /// A strip's narrowest tab (`tabs.css:503`).
 pub(super) const TAB_MIN_W: f32 = 72.0;
 
+/// Height of a pane-strip tab pill, compact within the `36 pt` header.
+pub(super) const TAB_H: f32 = 24.0;
+/// Inline padding of a tab pill, and the narrower start padding of a file tab.
+pub(super) const TAB_PAD_X: f32 = 8.0;
+pub(super) const FILE_TAB_PAD_X: f32 = 6.0;
+/// Gap between a tab's icon, title, and badge.
+pub(super) const TAB_GAP: f32 = 4.0;
+/// The close button inside a tab pill: `18 pt` square, `3 pt` from the pill's inline end,
+/// and `6 pt` after the label.
+pub(super) const CLOSE_BTN: f32 = 18.0;
+pub(super) const CLOSE_ICON: f32 = 14.0;
+pub(super) const CLOSE_INSET: f32 = 3.0;
+const CLOSE_GAP: f32 = 6.0;
+
 /// A tab's words: Desktop's trigger sets `font-variant-numeric: tabular-nums` (`tabs.css:554`),
 /// whose `tnum` in Inter changes letters' advances too (`New tab` 50.797 against 50.891).
 pub const TAB_UI: TextStyle = UI.features("\"tnum\"");
@@ -25,9 +39,9 @@ pub(super) const TAB_SMALL: TextStyle = UI_SMALL.features("\"tnum\"");
 /// `leading-[calc(var(--font-size-base)*1.5)]` (`14px * 1.5 = 21px`), `tracking-normal` (`0`), inheriting `tnum`.
 pub(super) const FILE_TAB_UI: TextStyle = TextStyle::new(13.0, 530.0).lh(21.0).features("\"tnum\"");
 
-/// What a closable tab takes after its label: the wrapper's 8 pt gap, the 20 pt close button and
-/// the 4 pt end padding (`tabs-trigger-wrapper`, `tabs.css`).
-pub(super) const CLOSE_END: f32 = 8.0 + 20.0 + 4.0;
+/// What a closable tab takes after its label: the gap to the close button, the `18 pt` button,
+/// and the `3 pt` end padding.
+pub(super) const CLOSE_END: f32 = CLOSE_GAP + CLOSE_BTN + CLOSE_INSET;
 
 /// Hard cap on cached tab-label / badge advances so long-lived multi-session apps stay bounded.
 const CACHE_CAP: usize = 64;
@@ -158,7 +172,7 @@ pub(super) fn new_tab_natural() -> f32 {
         {
             return w;
         }
-        let w = 10.0
+        let w = TAB_PAD_X
             + rune::text::measure(opencode_i18n::t!("session.tab.new"), &[], TAB_UI, None).0
             + CLOSE_END;
         cache.new_tab = Some((scale_bits, locale_id, w));
@@ -167,8 +181,8 @@ pub(super) fn new_tab_natural() -> f32 {
 }
 
 /// The width tab `entry`'s content takes unshrunk (CSS `max-content`), as `tab_trigger` lays
-/// it out: 10 in, the icon and 6, the title, the badge, then 8 to the close button and 4 from the
-/// end, or 10 without one. A panel's own label (`lead`) is taken as the icon and the title it shows; a
+/// it out: 8 in, the icon and 4, the title, the badge, then the close button and 3 from the end,
+/// or 8 without one. A panel's own label (`lead`) is taken as the icon and the title it shows; a
 /// terminal's, browser's, or `/btw`'s title stops at 160 (`TerminalTabLabel`, `browser/renderer.tsx`
 /// `max-w-40`, `plugins/btw/panel.js`).
 pub(super) fn tab_natural(entry: &ResolvedEntry, lead: bool) -> f32 {
@@ -186,21 +200,21 @@ pub(super) fn tab_natural(entry: &ResolvedEntry, lead: bool) -> f32 {
         (true, _) if entry.plugin == "context" => 24.0 + title,
         (true, _) => 22.0 + title,
         (false, Some(_)) if entry.tab.file.is_some() => 16.0 + 8.0 + title,
-        (false, Some(_)) => 16.0 + 6.0 + title,
+        (false, Some(_)) => 16.0 + TAB_GAP + title,
         (false, None) => title,
     };
     let badge = entry.tab.badge.as_ref().map_or(0.0, |b| {
-        6.0 + cached_advance(b, StyleTag::TabSmall, TAB_SMALL)
+        TAB_GAP + cached_advance(b, StyleTag::TabSmall, TAB_SMALL)
     });
     let start = if !lead && entry.tab.file.is_some() {
-        8.0
+        FILE_TAB_PAD_X
     } else {
-        10.0
+        TAB_PAD_X
     };
     let end = if entry.tab.can_close() {
         CLOSE_END
     } else {
-        10.0
+        TAB_PAD_X
     };
     start + body + badge + end
 }

@@ -1,5 +1,5 @@
 [data-component="tabs"] {
-  --tabs-bar-height: 48px;
+  --tabs-bar-height: 36px;
   --tabs-compact-pill-height: 24px;
   --tabs-compact-pill-radius: 6px;
   --tabs-compact-pill-padding-x: 4px;
@@ -12,7 +12,7 @@
   overflow: clip;
 
   [data-slot="tabs-list"] {
-    height: 48px;
+    height: var(--tabs-bar-height);
     width: 100%;
     position: relative;
     display: flex;
@@ -433,7 +433,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: var(--tabs-bar-height, 48px);
+  height: var(--tabs-bar-height, 36px);
   max-width: 320px;
   padding-inline: var(--tabs-compact-pill-padding-x, 4px);
   overflow: hidden;
@@ -446,7 +446,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: calc((var(--tabs-bar-height, 48px) - var(--tabs-compact-pill-height, 24px)) / 2);
+  top: calc((var(--tabs-bar-height, 36px) - var(--tabs-compact-pill-height, 24px)) / 2);
   height: var(--tabs-compact-pill-height, 24px);
   border: 1px solid var(--v2-border-border-base);
   border-radius: var(--tabs-compact-pill-radius, 6px);
@@ -498,7 +498,7 @@
   :is(#review-panel, #bottom-panel)
   [data-component="tabs"][data-variant="normal"][data-orientation="horizontal"] {
   [data-slot="tabs-list"] {
-    height: 52px;
+    height: var(--tabs-bar-height);
     padding-inline-end: 12px;
     gap: 8px;
     --tabs-review-fade: 8px;
