@@ -176,7 +176,7 @@ pub fn system_skip_flags(name: &'static str) -> u64 {
         | "settings.themes_catalog" | "chip_preview.poll" | "servers.connect_screen" => SKIP_QUIET,
         "working.sync" | "timeline.dock_morph" | "disclosure.poll" | "timeline.projection"
         | "timeline.images" | "subagents.shells"
-        | "timeline_extras.todos" | "timeline_extras.agent_rows" | "splash.poll" => SKIP_TIMELINE_QUIET,
+        | "timeline_extras.todos" | "timeline_extras.agent_rows" | "splash.poll" | "wordmark.poll" => SKIP_TIMELINE_QUIET,
         "session_media.poll" => SKIP_TIMELINE_QUIET | SKIP_DRAG,
         "context_window.poll" => SKIP_SAME_FRAME | SKIP_DRAG,
         "line_reveal.poll" => SKIP_LINE_REVEAL_QUIET,

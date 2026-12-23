@@ -125,6 +125,26 @@ mod web {
         }
     }
 
+    pub mod pins {
+        /// Exact `78×14` wordmark pitch grid matching `features/egg/src/pins/mod.rs`.
+        pub const GRID: [&str; 14] = [
+            "..................................................................33..........",
+            "..................................................................33..........",
+            "22222222..22222222..22222222..222222....33333333..33333333..33333333..33333333",
+            "22222222..22222222..22222222..222222....33333333..33333333..33333333..33333333",
+            "22....22..22....22..22....22..22....22..33........33....33..33....33..33....33",
+            "22....22..22....22..22....22..22....22..33........33....33..33....33..33....33",
+            "22111122..22111122..22222222..22111122..33111111..33111133..33111133..33333333",
+            "22111122..22111122..22222222..22111122..33111111..33111133..33111133..33333333",
+            "22111122..22111122..22111111..22111122..33111111..33111133..33111133..33111111",
+            "22111122..22111122..22111111..22111122..33111111..33111133..33111133..33111111",
+            "22222222..22222222..22222222..22111122..33333333..33333333..33333333..33333333",
+            "22222222..22222222..22222222..22111122..33333333..33333333..33333333..33333333",
+            "..........22..................................................................",
+            "..........22..................................................................",
+        ];
+    }
+
     pub mod view {
         use opencode_ui::palette::Pal;
         use rune::{El, el, row};
@@ -134,7 +154,7 @@ mod web {
 
         /// The flat new-session OpenCode wordmark (`new-session/view.tsx:105-113`,
         /// `features/egg/src/view.rs`), without the interactive Easter egg.
-        pub fn wordmark(_s: &App, p: &Pal, width: f32, top: Option<f32>, _dark: bool) -> El {
+        pub fn wordmark(_s: &App, p: &Pal, width: f32, top: Option<f32>, _dark: bool, fx: Option<El>) -> El {
             let width = f64::from(if width > 0.0 { width } else { 1280.0 });
             let span = 0.8 * (width - 48.0).min(720.0);
             let content = (width - 48.0).min(880.0);
@@ -149,9 +169,12 @@ mod web {
             let at = [(sx - bx) as f32, (sy - by) as f32];
             let (stem, weak) = letter_colors(p);
             let (stem, weak) = (stem.alpha(stem.a * 0.16), weak.alpha(weak.a * 0.16));
-            let still = logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]);
+            let mark = match fx {
+                Some(fx_el) => fx_el.key("wordmark").absolute(at[0], at[1]),
+                None => logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]),
+            };
             let boxed =
-                el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes().child(still);
+                el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes().child(mark);
             row().key("wordmark-row").w_full().justify_center().child(boxed)
         }
 
@@ -166,7 +189,7 @@ mod web {
             logo
         }
 
-        fn letter_colors(p: &Pal) -> (rune::Color, rune::Color) {
+        pub fn letter_colors(p: &Pal) -> (rune::Color, rune::Color) {
             let hex = |h: &str| rune::color::hex(h).unwrap_or(rune::Color::BLACK);
             match (p.theme, p.dark) {
                 (0, true) => (hex("#7e7e7e"), hex("#343434")),
