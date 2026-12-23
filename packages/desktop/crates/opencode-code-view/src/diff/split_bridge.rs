@@ -34,7 +34,7 @@ use super::view::{
     DiffRowRenderer, DiffViewer, prefixed_row_key, row_base_height_impl, row_count_impl,
     row_key_into_impl,
 };
-use crate::{HEADER_H, HighlightChunk, LINE_H, NOTE_H, drop_off_ui};
+use crate::{HEADER_H, HighlightChunk, NOTE_H, drop_off_ui};
 
 /// Load lifecycle mirrored from `opencode-desktop`'s `workspace_diff` split loader.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -622,19 +622,19 @@ fn unloaded_file_rows(doc: &DiffDocState, f: usize, file: &FileDiff, mode: DiffM
 fn unloaded_row_base_height(doc: &DiffDocState, i: usize) -> f32 {
     let total = doc.row_count();
     let state_idx = i.saturating_add(unloaded_flat_offset(doc));
-    if state_idx >= total { return LINE_H; }
+    if state_idx >= total { return crate::line_h(); }
     let (files, only, editing, mode) = (doc.files(), doc.state.only(), doc.state.editing(), doc.state.mode());
     if let Some(f) = only {
-        let Some(file) = files.get(f) else { return LINE_H };
+        let Some(file) = files.get(f) else { return crate::line_h() };
         if state_idx == 0 { return HEADER_H; }
-        return if state_idx == 1 && !doc.state.collapsed(f) && editing != Some(f) && file.hunks.is_empty() { NOTE_H } else { LINE_H };
+        return if state_idx == 1 && !doc.state.collapsed(f) && editing != Some(f) && file.hunks.is_empty() { NOTE_H } else { crate::line_h() };
     }
     let mut cursor = 0usize;
     for (f, file) in files.iter().enumerate() {
         if state_idx == cursor { return HEADER_H; }
         let (collapsed, is_edit) = (doc.state.collapsed(f), editing == Some(f));
         if !collapsed && !is_edit && file.hunks.is_empty() && state_idx == cursor + 1 { return NOTE_H; }
-        if f + 1 == files.len() { return LINE_H; }
+        if f + 1 == files.len() { return crate::line_h(); }
         let len = if is_edit && !collapsed {
             let others: usize = files.iter().enumerate()
                 .filter(|&(j, _)| j != f)
@@ -645,9 +645,9 @@ fn unloaded_row_base_height(doc: &DiffDocState, i: usize) -> f32 {
             unloaded_file_rows(doc, f, file, mode)
         };
         cursor = cursor.saturating_add(len);
-        if state_idx < cursor { return LINE_H; }
+        if state_idx < cursor { return crate::line_h(); }
     }
-    LINE_H
+    crate::line_h()
 }
 
 fn unloaded_rows_height(doc: &DiffDocState) -> f32 {
@@ -662,7 +662,7 @@ fn unloaded_rows_height(doc: &DiffDocState) -> f32 {
     }
     let body = total.saturating_sub(headers.saturating_add(notes));
     let header_h = if doc.hide_file_headers { 0.0 } else { headers as f32 * HEADER_H };
-    header_h + notes as f32 * NOTE_H + body as f32 * LINE_H
+    header_h + notes as f32 * NOTE_H + body as f32 * crate::line_h()
 }
 
 fn unloaded_row_key_into<'a>(doc: &DiffDocState, mut i: usize, buf: &'a mut [u8; 32]) -> Option<&'a str> {
@@ -734,7 +734,7 @@ pub(super) fn narrow_row<S: 'static>(renderer: &DiffRowRenderer<S>, s: &S, i: us
     }
     let inputs = (p.theme, p.generation, p.dark, opencode_i18n::locale().id(), opencode_i18n::direction() as u8, height.to_bits(), state);
     let inner = with_prefixed_key("wd-nr-", key_str, |rkey| {
-        rune::region_with(rkey, inputs, || { subscribe_ready(); unloaded_status_bar(p, height.max(LINE_H), false, state) })
+        rune::region_with(rkey, inputs, || { subscribe_ready(); unloaded_status_bar(p, height.max(crate::line_h()), false, state) })
     });
     col().key(key_str).w_full().child(inner)
 }
@@ -772,7 +772,7 @@ fn unloaded_diff_surface(p: &Pal, viewer_key: &str, whole: bool, min_h: f32) -> 
                 const BARS: [(&str, f32); 5] = [("sk-0", 190.0), ("sk-1", 260.0), ("sk-2", 145.0), ("sk-3", 230.0), ("sk-4", 175.0)];
                 let bar = p.text.alpha(if p.dark { 0.058 } else { 0.065 });
                 for &(sk, w) in &BARS {
-                    body = body.child(row().key(sk).w_full().h(LINE_H).px(16.0).center_y()
+                    body = body.child(row().key(sk).w_full().h(crate::line_h()).px(16.0).center_y()
                         .child(el().w(w).shrink().min_w(0.0).h(10.0).radius(4.0).fill(bar)));
                 }
             }
