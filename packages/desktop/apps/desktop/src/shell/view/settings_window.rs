@@ -9,8 +9,8 @@ use crate::App;
 use crate::palette::{Elevate as _, pal};
 use super::{chrome, titlebar_height};
 
-/// `settingsMacTitlebarHeight` (`shell.tsx:45`).
-const MAC_TITLEBAR_H: f32 = 42.0;
+/// `settingsMacTitlebarHeight`: aligned with `HEADER_H` (36 pt).
+const MAC_TITLEBAR_H: f32 = opencode_ui::style::HEADER_H;
 
 /// Title text: 13 px medium, compact line-height 16 px (`shell.tsx:120`).
 const TITLE: TextStyle = TextStyle::new(13.0, 500.0).lh(16.0);
@@ -73,7 +73,7 @@ pub(super) fn shell(s: &App, cx: &mut Cx<App>) -> El {
         .grow(1.0)
         .shrink()
         .min_h(0.0)
-        .radius(10.0)
+        .radius(opencode_ui::style::CARD_RADIUS)
         .fill(p.bg_base)
         .elevate(p.raised)
         .clip_soft(0.0)
