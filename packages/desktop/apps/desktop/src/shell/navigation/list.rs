@@ -12,16 +12,16 @@ use opencode_feature_settings::new_navigation::RowAction;
 use opencode_i18n::t;
 use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
-use rune::{Color, El, Key, KeyEvent, Mods, Tx, col, el, icon, row, text};
+use rune::{El, Key, KeyEvent, Mods, Tx, col, el, row, text};
 use rune_theme_opencode::icons as ic;
 
 use super::row::{Design, LINE_GAP, ROW_GAP, Shown, TWO_LINE_H, render_row, render_section_rows};
-use super::view_model::{HiddenMark, ListView, NavLine, Row, Section, SectionHeading, SectionKind};
+use super::view_model::{ListView, NavLine, Row, Section, SectionHeading, SectionKind};
 use super::DeferredFocus;
-use crate::view::{UI, UI_MED, UI_SMALL};
+use crate::view::{UI_MED, UI_SMALL};
 use crate::view::sidebar::{GAP_ROOM, INSET_END, INSET_START, section_head};
 use crate::{App, Route};
-use section::render_section_header;
+use section::{action_btn, render_section_header, render_section_more, section_header_height, user_header};
 
 pub const SCROLL_KEY: &str = "nav-sessions-scroll";
 const SHELF_SCROLL_KEY: &str = "nav-running-shelf-scroll";
@@ -198,6 +198,14 @@ fn push_section_stops(out: &mut Vec<FocusStop>, sec: &Section, shelf: bool) {
             for m in mores {
                 push(&|| r.vkey(&sec.id), m.element_key(), false);
             }
+        }
+    }
+    if !sec.collapsed {
+        if sec.capped_remaining > 0 {
+            push(&|| sec.vfooter_key.clone(), format!("nav-sec-more-{}", sec.id), false);
+        }
+        if sec.capped_expanded {
+            push(&|| sec.vfooter_key.clone(), format!("nav-sec-less-{}", sec.id), false);
         }
     }
 }
@@ -409,7 +417,7 @@ pub fn view(s: &App, p: &Pal) -> El {
                     .sections
                     .iter()
                     .filter(|sec| matches!(sec.heading, Some(SectionHeading::Project { .. })))
-                    .map(|sec| sec.hidden_sessions.len() + sec.rows.len())
+                    .map(|sec| sec.total_sessions)
                     .sum();
                 let proj_hdr = section_head::motion(
                     row()
@@ -468,7 +476,7 @@ pub fn view(s: &App, p: &Pal) -> El {
                 && !is_first
                 && last_block_line != Some(sec_end - 1)
                 && !editing_section.is_some_and(|eid| matches!(&section.heading, Some(SectionHeading::User { id, .. }) if id.as_str() == eid))
-                && !deferred_focus.as_deref().is_some_and(|k| k.strip_prefix("nav-sec-hdr-") == Some(section.id.as_str()))
+                && !deferred_focus.as_deref().is_some_and(|k| section_matches_deferred(&section.id, k))
                 && !section_dragged(groups_drag, &section.id)
             {
                 let sec_top = y + above;
@@ -491,6 +499,11 @@ pub fn view(s: &App, p: &Pal) -> El {
                                 keep_section = true;
                                 break;
                             }
+                        }
+                        NavLine::Footer { .. } => {
+                            let gap = row_gap(scan_first_row, has_header, under_project);
+                            scan_first_row = false;
+                            sec_h += gap + section_head::H;
                         }
                     }
                     if sec_top < hi && sec_top + sec_h > lo {
@@ -547,6 +560,27 @@ pub fn view(s: &App, p: &Pal) -> El {
                         }
                         let row_el = render_row(s, p, r, selected, next_depth, pos as usize, size as usize, shown, &input.servers, under_project, under_server, actions, virtual_band);
                         let slot = el().key(r.vkey(&section.id)).w_full().child(row_el).focus_return("nav-sessions-panes");
+                        rows.push(crate::view::sidebar::sections::row_slot(s, slot, virtual_band).mt(gap));
+                    }
+                    NavLine::Footer { .. } => {
+                        let gap = row_gap(first_row, header.is_some(), under_project);
+                        first_row = false;
+                        let h = section_head::H;
+                        let row_y = y;
+                        y += gap + h;
+                        if !deferred_focus.as_deref().is_some_and(|k| footer_matches_deferred(&section.id, k))
+                            && band.is_some_and(|(lo, hi)| row_y + gap + h <= lo || row_y >= hi)
+                        {
+                            let (from, run) = gap_run.unwrap_or((section.rows.len(), 0.0));
+                            gap_run = Some((from, run + gap + h));
+                            i += 1;
+                            continue;
+                        }
+                        if let Some((from, run)) = gap_run.take() {
+                            rows.push(crate::view::sidebar::sections::band_spacer(format!("nav-gap-{}-{from}", section.id), run));
+                        }
+                        let footer_el = render_section_more(s, p, section);
+                        let slot = el().key(section.vfooter_key.clone()).w_full().child(footer_el).focus_return("nav-sessions-panes");
                         rows.push(crate::view::sidebar::sections::row_slot(s, slot, virtual_band).mt(gap));
                     }
                 }
@@ -633,11 +667,6 @@ fn section_end(lines: &[NavLine], start: usize, sec_idx: u32) -> usize {
 }
 
 #[inline]
-fn section_header_height(section: &Section) -> f32 {
-    if matches!(section.heading, Some(SectionHeading::Running)) { 32.0 } else { section_head::H }
-}
-
-#[inline]
 fn row_gap(first_row: bool, has_header: bool, under_project: bool) -> f32 {
     if first_row && !has_header {
         0.0
@@ -706,6 +735,10 @@ fn project_group_spans(s: &App) -> Vec<(String, [f32; 2])> {
                     sec_h += row_gap(first_row, has_header, under_project) + row_height(&section.rows[row as usize], design);
                     first_row = false;
                 }
+                NavLine::Footer { .. } => {
+                    sec_h += row_gap(first_row, has_header, under_project) + section_head::H;
+                    first_row = false;
+                }
             }
         }
         if under_project {
@@ -735,37 +768,10 @@ fn row_matches_deferred(r: &Row, key: &str) -> bool {
     }
 }
 
-/// A person's own section's header: side tabs' header, folded by this list.
-fn user_header(s: &App, p: &Pal, sec: &Section, id: &str, name: &str) -> El {
-    use rune_kit::shell::TabItemStatus;
-    let status = sec.hidden_mark.map(|m| match m {
-        HiddenMark::Attention => TabItemStatus::Attention,
-        HiddenMark::Unread => TabItemStatus::Unread,
-        HiddenMark::Working => TabItemStatus::Busy,
-    });
-    let count = sec.hidden_sessions.len() + sec.rows.len();
-    opencode_ui::virtual_key::with_prefixed_key("nav-sec-hdr-", &sec.id, |key| {
-        crate::view::sidebar::sections::recent_header(s, p, key, id, name, sec.collapsed, count, status)
-    })
+fn footer_matches_deferred(section_id: &str, key: &str) -> bool {
+    key.strip_prefix("nav-sec-more-") == Some(section_id) || key.strip_prefix("nav-sec-less-") == Some(section_id)
 }
 
-fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'static str, pressed: bool) -> El {
-    let ink = if pressed { p.text } else { p.faint };
-    row()
-        .key(key)
-        .role("button")
-        .label(label)
-        .h(28.0)
-        .w_full()
-        .px(8.0)
-        .gap(8.0)
-        .center_y()
-        .radius(6.0)
-        .focus_inset(p)
-        .hover_group_focus()
-        .fill(if pressed { p.pressed } else { Color::TRANSPARENT })
-        .hover(if pressed { Color::TRANSPARENT } else { p.hover })
-        .press(if pressed { Color::TRANSPARENT } else { p.pressed })
-        .child(icon(glyph, 16.0).color(ink).group_color(p.text))
-        .child(section_head::fade(text(label).font(UI).color(ink).group_color(p.text), UI))
+fn section_matches_deferred(section_id: &str, key: &str) -> bool {
+    key.strip_prefix("nav-sec-hdr-") == Some(section_id) || footer_matches_deferred(section_id, key)
 }
