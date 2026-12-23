@@ -48,9 +48,9 @@ fn reveal_stamp_resolved(s: &dyn SettingsHost) -> Option<(&str, bool)> { crate::
 fn reveal_stamp_resolved(s: &dyn SettingsHost) -> Option<(&str, bool)> { split_bridge::reveal_stamp(s) }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn pal_key_resolved(p: &Pal) -> (usize, u64, bool, bool, bool, u16) { pages::pal_key(p) }
+fn pal_key_resolved(p: &Pal) -> (usize, u64, bool, bool, bool, u32) { pages::pal_key(p) }
 #[cfg(target_arch = "wasm32")]
-fn pal_key_resolved(p: &Pal) -> (usize, u64, bool, bool, bool, u16) { split_bridge::pal_key(p) }
+fn pal_key_resolved(p: &Pal) -> (usize, u64, bool, bool, bool, u32) { split_bridge::pal_key(p) }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn is_compact() -> bool { crate::compact() }

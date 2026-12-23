@@ -23,15 +23,16 @@ pub(super) use text_scan::{
 const MIN_ESTIMATE_COL_W: f32 = 160.0;
 const MIN_ROW_ESTIMATE: f32 = PROSE_LINE_H;
 const MAX_ESTIMATE: f32 = 4096.0;
-// Conservative per-line floors (pt), strictly below actual typography:
-// prose `MD` 22.4 / `MD_H` 21.0..25.5 (>= 19.0 pt after `prose_bottom_trim`),
-// code `CODE` 20.0 (+24 pad omitted), table header 34.0 / body 36.0, bubble `BUBBLE` 21.0 (+16 pad).
-const PROSE_LINE_H: f32 = 18.0;
-const CODE_LINE_H: f32 = 18.0;
-const TABLE_ROW_H: f32 = 18.0;
-const USER_LINE_H: f32 = 19.0;
+// Conservative per-line floors (pt), strictly below actual typography even at `FONT_SIZE_MIN`
+// (10 px, where scaled line heights drop to ~12..16 pt): default prose `MD` 22.4 / `MD_H`
+// 21.0..25.5 (>= 19.0 pt after `prose_bottom_trim`), code `CODE` 20.0 (+24 pad omitted), table
+// header 34.0 / body 36.0, bubble `BUBBLE` 21.0 (+16 pad).
+const PROSE_LINE_H: f32 = 12.0;
+const CODE_LINE_H: f32 = 12.0;
+const TABLE_ROW_H: f32 = 12.0;
+const USER_LINE_H: f32 = 12.0;
 const USER_PAD_Y: f32 = 12.0;
-/// Strictly below the real folded user-bubble height (`8 * 21 + 26 toggle + 16 pad = 210 pt`).
+/// Strictly below the real folded user-bubble height (`8 * 21 + 26 toggle + 16 pad = 210 pt` at default size, and `>= 8 * 12 + 26 + 16 = 138 pt` at `FONT_SIZE_MIN`).
 const USER_FOLDED_CAP: f32 = (crate::fold::SHOW as f32) * USER_LINE_H + 20.0;
 
 #[derive(Clone, Copy)]
