@@ -433,9 +433,9 @@ function sidebar(env, view, sid, doc, marks, active, treeVer, side, compact) {
         {
             key: "review-sidebar-header",
             w: "full",
-            h: 48,
+            h: 36,
             pl: atEnd ? 8 : 46,
-            pr: atEnd ? 46 : 16,
+            pr: atEnd ? 46 : 12,
             gap: 8,
             align: "center",
             justify: "between",
@@ -664,9 +664,9 @@ function toolbar(env, view, sid, doc, order, active, opened, treeVer, side, main
                         {
                             key: "review-toolbar",
                             w: "full",
-                            h: 48,
+                            h: 36,
                             pl: opened || shutEnd ? 8 : 46,
-                            pr: shutEnd ? 46 : 8,
+                            pr: shutEnd ? 46 : 4,
                             gap: 4,
                             align: "center",
                             fill: "bg-base",
@@ -693,7 +693,7 @@ function toolbar(env, view, sid, doc, order, active, opened, treeVer, side, main
                     ui.divider({ color: "border-base" }),
                 ]);
             }
-            return ui.col({ w: "full", h: 48, shrink: false }, [
+            return ui.col({ w: "full", h: 36, shrink: false }, [
                 ui.row(
                     {
                         key: "review-toolbar",
@@ -701,7 +701,7 @@ function toolbar(env, view, sid, doc, order, active, opened, treeVer, side, main
                         grow: 1,
                         minH: 0,
                         pl: opened || shutEnd ? 8 : 46,
-                        pr: shutEnd ? 46 : 12,
+                        pr: shutEnd ? 46 : 4,
                         gap: 8,
                         align: "center",
                         fill: "bg-base",
