@@ -448,7 +448,7 @@ fn wordmark_rect(s: &App, cx: &Cx<App>, safe: [f32; 4]) -> ([f32; 2], [f32; 4]) 
 /// Builds the 8-path `234×42` outlined OpenCode wordmark trimmed to normalized `progress` (`0..=1`),
 /// matching SVG `pathLength="1"` (`wordmark.tsx:24-56`, `splash.css:1-14`) with a non-scaling `1.0`
 /// stroke (`Shape::view_box` preserves point stroke width).
-fn wordmark_shape(color: Color, progress: f32) -> Shape {
+pub(super) fn wordmark_shape(color: Color, progress: f32) -> Shape {
     let paths = wordmark_paths();
     let style = StrokeStyle::new().with_cap(LineCap::Butt).with_join(LineJoin::Miter);
     let p = progress.clamp(0.0, 1.0);

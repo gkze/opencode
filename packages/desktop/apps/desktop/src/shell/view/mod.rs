@@ -45,6 +45,7 @@ pub(crate) mod tab_strip;
 pub(crate) mod tab_preview;
 mod titlebar;
 mod window_slots;
+pub(crate) mod wordmark;
 
 pub(crate) use chrome::*;
 pub(crate) use palette_sync::{WindowPalette, sync_window_palette};
