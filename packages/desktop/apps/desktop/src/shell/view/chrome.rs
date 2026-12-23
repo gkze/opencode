@@ -34,7 +34,7 @@ const TOP_ROW_H: f32 = 36.0;
 const TOP_ROW_PAD: f32 = 8.0;
 
 /// The shell's inset above the sidebar and panels (`--shell-top-inset`).
-const TOP_INSET: f32 = 8.0;
+const TOP_INSET: f32 = opencode_ui::style::SHELL_INSET;
 /// Below a Windows row, Desktop keeps only the panels' outline clear.
 const TOP_INSET_UNDER_ROW: f32 = 1.0;
 
@@ -98,14 +98,16 @@ pub(crate) fn mac_titlebar(layout: TabLayout, zoom: f32, bottom: bool) -> Titleb
     match layout {
         TabLayout::Horizontal if bottom => Titlebar::new((TOP_ROW_H * zoom).round()).traffic_lights(14.0, 14.0),
         TabLayout::Horizontal => Titlebar::new((TOP_ROW_H * zoom).round()).traffic_lights(14.0, (22.0 * zoom - 7.0).round()),
-        TabLayout::Vertical => Titlebar::new(TITLEBAR_H).traffic_lights(MAC_TRAFFIC_LIGHTS_POS.0, (26.0 * zoom - 7.0).round()),
+        TabLayout::Vertical => Titlebar::new((TITLEBAR_H * zoom).round())
+            .traffic_lights((MAC_TRAFFIC_LIGHTS_POS.0 * zoom).round(), (26.0 * zoom - 7.0).round()),
     }
 }
 
 /// The titlebar macOS declares for the dedicated popped-out Settings window (`shell.tsx`,
-/// `opencode#67759`): 42 pt band with traffic lights at `(14, 14)`.
+/// `opencode#67759`): `HEADER_H` (36 pt) band with traffic lights centred vertically.
 pub(crate) fn settings_mac_titlebar() -> Titlebar {
-    Titlebar::new(42.0).traffic_lights(14.0, 14.0)
+    Titlebar::new(opencode_ui::style::HEADER_H)
+        .traffic_lights(14.0, (opencode_ui::style::HEADER_H / 2.0 - 7.0).round())
 }
 
 /// The titlebar `view::app`'s first run sets in a window of the saved layout and zoom

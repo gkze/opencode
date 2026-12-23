@@ -412,7 +412,7 @@ function bar(env, view, tab, state, width, url, canExternal, showExt, fieldBaseW
         }
     ));
     return ui.col({ key: "browser-bar-frame", w: "full" }, [
-        ui.row({ key: "browser-bar", w: "full", h: 43, pt: 1, px: 12, gap: 8, align: "center" }, [
+        ui.row({ key: "browser-bar", w: "full", h: 36, px: 4, gap: 8, align: "center" }, [
             ui.row({ align: "center", gap: 4 }, [
                 large(view, "browser-back", "outline-arrow-left", env.I18n.T("common.goBack"), tab.CanGoBack(), () => {
                     tab.Back();
@@ -972,7 +972,7 @@ panel.newTabBar = function (env, view, width, onEdit, onFocus, onGo, onForget) {
     const addrField = ui.row(addrProps, fieldItems);
     const noop = () => {};
     const children = [
-        ui.row({ key: "browser-bar", w: "full", h: 43, pt: 1, px: 12, gap: 8, align: "center", fill: "bg-base" }, [
+        ui.row({ key: "browser-bar", w: "full", h: 36, px: 4, gap: 8, align: "center", fill: "bg-base" }, [
             ui.row({ align: "center", gap: 4 }, [
                 large(view, "browser-back", "outline-arrow-left", env.I18n.T("common.goBack"), false, noop),
                 large(view, "browser-forward", "outline-arrow-right", env.I18n.T("common.goForward"), false, noop),

@@ -322,12 +322,7 @@ pub fn field(edit: &rune::TextEdit, style: TextStyle) -> El {
 /// CSS hover-reveal: always visible when the primary pointer cannot hover.
 pub fn hover_reveal(e: El) -> El { if hover_none() { e } else { e.group_opacity(0.0, 1.0) } }
 
-/// The session header's height (`.session-header-layout`'s `block-size: 36px`).
-pub const HEADER_H: f32 = 36.0;
-
-/// Concentric inset from a card's corner to its 28pt header controls: `(HEADER_H - 28) / 2 = 4pt`
-/// (matches `CARD_RADIUS (10) - control_radius (6)` on all four corners).
-pub const HEADER_INSET: f32 = (HEADER_H - 28.0) / 2.0;
+pub use crate::panel_chrome::{CARD_RADIUS, CONTROL_H, HEADER_H, HEADER_INSET, SHELL_INSET};
 
 /// The timeline's two side paddings together: `px-6`, `px-4` in a narrow window.
 pub fn sides() -> f32 {

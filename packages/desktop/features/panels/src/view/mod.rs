@@ -116,7 +116,7 @@ fn side_toggle_shell(host: &dyn PanelsHost, p: &Pal) -> Option<El> {
     let inset = opencode_ui::style::HEADER_INSET;
     let mut toggle = el()
         .key("side-toggle")
-        .pin(None, Some(host.panel_chrome().top + inset), Some(8.0 + inset + side_offset), None)
+        .pin(None, Some(host.panel_chrome().top + inset), Some(opencode_ui::style::SHELL_INSET + inset + side_offset), None)
         .motion(if sw { Spring::NONE } else { SIDE_SPRING })
         .help(opencode_i18n::t!("command.review.toggle"))
         .help_keys(Bind::SideToggle.keycaps())

@@ -7,7 +7,7 @@ use opencode_i18n::t;
 
 /// The peek's edge zone starts this far below the sidebar's top, clear of the traffic lights
 /// and the toggle (`sidebar-peek.ts`); the corridor reaches this far past the sidebar.
-const EDGE_TOP: f32 = 56.0;
+const EDGE_TOP: f32 = opencode_ui::style::HEADER_H + opencode_ui::style::HEADER_INSET;
 const CORRIDOR: f32 = 15.0;
 
 /// How far in from the window's start the pointer must be for the sidebar to peek. Desktop's
