@@ -67,12 +67,12 @@ fn empty_header(s: &dyn AutomationsHost, p: &Pal) -> El {
     let bar = row()
         .key("automations-header")
         .w_full()
-        .h(48.0)
-        .px(12.0)
+        .h(opencode_ui::style::HEADER_H)
+        .px(opencode_ui::style::HEADER_INSET)
         .gap(8.0)
         .center_y()
         .child(s.collapsed_sidebar_slot())
-        .child(text(t!("automations.title")).key("automations-title").role("heading").level(1).font(SIDEBAR_TITLE).color(p.text).truncate());
+        .child(text(t!("automations.title")).key("automations-title").role("heading").level(1).font(SIDEBAR_TITLE).color(p.text).pl(8.0).truncate());
     if s.header_window_drag() { bar.window_drag_thresholded() } else { bar }
 }
 
@@ -125,12 +125,11 @@ fn sidebar_header_inner(s: &dyn AutomationsHost, ops: &dyn ViewOps, p: &Pal, has
     let mut title_row = row()
         .key("automations-header")
         .w_full()
-        .h(64.0)
-        .pl(16.0)
-        .pr(10.0)
+        .h(opencode_ui::style::HEADER_H)
+        .px(opencode_ui::style::HEADER_INSET)
         .center_y()
         .child(s.collapsed_sidebar_slot())
-        .child(text(t!("automations.title")).key("automations-title").role("heading").level(1).font(SIDEBAR_TITLE).color(p.text).truncate())
+        .child(text(t!("automations.title")).key("automations-title").role("heading").level(1).font(SIDEBAR_TITLE).color(p.text).pl(8.0).truncate())
         .child(spacer());
     if s.header_window_drag() {
         title_row = title_row.window_drag_thresholded();
