@@ -5,10 +5,12 @@
 pub mod attachments;
 mod field_menu;
 mod pills;
+mod markdown;
 mod view;
 pub use opencode_runtime::composer_mode as mode;
 pub use opencode_ui::prompt_history as history;
 pub use opencode_ui::widgets::{submit_button, submit_ink, submit_surface};
+pub use markdown::normalize_bullet_markdown;
 pub use view::{composer, composer_in, composer_with_region, request_dock};
 
 use opencode_kit::client::PathAttachment;
@@ -546,6 +548,10 @@ pub trait ComposerHost: TimelineHost {
     /// hidden while IME composing and rendered without shifting composer layout height.
     fn composer_ghost_text(&self) -> Option<(&str, &str)> { None }
     fn composer_shell_mode(&self) -> bool { false }
+    /// Whether the composer identified by `scope` is currently showing a rendered Markdown preview.
+    fn composer_markdown_preview(&self, _scope: &str) -> bool { false }
+    /// Sets whether the composer identified by `scope` is showing a rendered Markdown preview.
+    fn composer_set_markdown_preview(&mut self, _scope: &str, _active: bool, _tx: &mut Tx) {}
     /// The host renders the touch actions below the window, independently of the editor.
     fn composer_docked_actions(&self) -> bool { false }
     /// The app's spell checking setting (Desktop's `spellcheck`): the prompt marks misspelled
