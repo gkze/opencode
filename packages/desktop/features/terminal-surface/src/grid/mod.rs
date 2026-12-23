@@ -47,7 +47,7 @@ pub const VIEWPORT_KEY: &str = "terminal-viewport";
 pub const SCREEN_KEY: &str = "terminal-rows";
 
 /// Desktop's panel strip (`--tabs-bar-height`).
-pub const BAR_H: f32 = 48.0;
+pub const BAR_H: f32 = opencode_ui::style::HEADER_H;
 /// The terminal's inset in Desktop's panel (`px-[14px] py-3`).
 pub const PAD_X: f32 = 14.0;
 pub const PAD_Y: f32 = 12.0;
