@@ -7,13 +7,14 @@ use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
 use opencode_ui::popup::{self, Item, Menu};
 use opencode_ui::virtual_key::with_prefixed_key;
-use rune::{El, Tx, el, icon, row, spacer, text};
+use rune::{Color, El, Tx, el, icon, row, spacer, text};
 use rune_kit::shell::TabItemStatus;
 use rune_theme_opencode::icons as ic;
 
 use super::super::view_model::{DateSection, HiddenMark, Section, SectionHeading, StatusBucket};
 use super::super::state_mut;
 use crate::App;
+use crate::view::{UI, UI_MED};
 use crate::view::sidebar::project_head;
 use crate::view::sidebar::section_head;
 
@@ -85,7 +86,7 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
             opencode_ui::scroller::device_scale().to_bits(),
             icons_ver,
             (sec.id.as_str(), sec.collapsible, sec.collapsed, sec.running, sec.hidden_mark.map(|m| m as u8)),
-            (sec.hidden_sessions.len(), sec.rows.len()),
+            sec.total_sessions,
             menu_server.map(ServerKey::as_str),
             s.settings.new_navigation.show_count,
             session_view::style::hover_none(),
@@ -165,7 +166,7 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
             Some((server, project)) => crate::view::sidebar::sections::project_end_slot(p, status, server.clone(), project.clone()),
             None => crate::view::sidebar::sections::head_end_slot(p, status, false),
         });
-        let collapsed_count = section_head::folded_count(s, p, sec.collapsible && sec.collapsed, sec.hidden_sessions.len() + sec.rows.len());
+        let collapsed_count = section_head::folded_count(s, p, sec.collapsible && sec.collapsed, sec.total_sessions);
         let mut hdr = section_head::motion(
             row()
                 .key(hdr_key)
@@ -221,7 +222,7 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
                 });
             }
             hdr = if tray {
-                hdr.child(title_el).child(section_head::count_badge(p, sec.hidden_sessions.len() + sec.rows.len())).child(spacer())
+                hdr.child(title_el).child(section_head::count_badge(p, sec.total_sessions)).child(spacer())
             } else {
                 hdr.children(leading).child(title_el).children(collapsed_count).child(spacer())
             };
@@ -291,4 +292,97 @@ pub(super) fn render_section_header(s: &App, p: &Pal, sec: &Section, options: bo
         }
         hdr
     }))
+}
+
+/// A person's own section's header: side tabs' header, folded by this list.
+pub(super) fn user_header(s: &App, p: &Pal, sec: &Section, id: &str, name: &str) -> El {
+    let status = sec.hidden_mark.map(|m| match m {
+        HiddenMark::Attention => TabItemStatus::Attention,
+        HiddenMark::Unread => TabItemStatus::Unread,
+        HiddenMark::Working => TabItemStatus::Busy,
+    });
+    with_prefixed_key("nav-sec-hdr-", &sec.id, |key| {
+        crate::view::sidebar::sections::recent_header(s, p, key, id, name, sec.collapsed, sec.total_sessions, status)
+    })
+}
+
+pub(super) fn render_section_more(s: &App, p: &Pal, sec: &Section) -> El {
+    let step = s.settings.new_navigation.session_limit.count().unwrap_or(5);
+    let show_more_btn = (sec.capped_remaining > 0).then(|| {
+        let label = t!("rune.navigation.limit.showMore", count = sec.capped_remaining);
+        let sec_id = sec.id.clone();
+        row()
+            .key(format!("nav-sec-more-{}", sec.id))
+            .role("button")
+            .label(label.clone())
+            .grow(1.0)
+            .min_w(0.0)
+            .h(section_head::H)
+            .px(section_head::PAD_START)
+            .center_y()
+            .radius(6.0)
+            .hover_group_focus()
+            .hover(p.hover)
+            .press(p.pressed)
+            .focus_inset(p)
+            .on_press(move |s: &mut App, tx: &mut Tx| {
+                tx.animated();
+                let limits = &mut state_mut(s).expanded_limits;
+                let entry = limits.entry(sec_id.clone()).or_insert(0);
+                *entry = entry.saturating_add(step);
+            })
+            .child(section_head::fade(text(label).font(UI_MED).color(p.faint).group_color(p.text), UI_MED))
+    });
+    let show_less_btn = sec.capped_expanded.then(|| {
+        let label = t!("ui.common.showLess");
+        let sec_id = sec.id.clone();
+        let mut btn = row()
+            .key(format!("nav-sec-less-{}", sec.id))
+            .role("button")
+            .label(label)
+            .h(section_head::H)
+            .px(section_head::PAD_START)
+            .center_y()
+            .radius(6.0)
+            .hover_group_focus()
+            .hover(p.hover)
+            .press(p.pressed)
+            .focus_inset(p)
+            .on_press(move |s: &mut App, tx: &mut Tx| {
+                tx.animated();
+                state_mut(s).expanded_limits.remove(&sec_id);
+            })
+            .child(section_head::fade(text(label).font(UI_MED).color(p.faint).group_color(p.text), UI_MED));
+        if show_more_btn.is_none() {
+            btn = btn.w_full();
+        }
+        btn
+    });
+    row().w_full().gap(4.0).center_y().children(show_more_btn).children(show_less_btn)
+}
+
+#[inline]
+pub(super) fn section_header_height(section: &Section) -> f32 {
+    if matches!(section.heading, Some(SectionHeading::Running)) { 32.0 } else { section_head::H }
+}
+
+pub(super) fn action_btn(p: &Pal, key: &'static str, glyph: &'static rune::Icon, label: &'static str, pressed: bool) -> El {
+    let ink = if pressed { p.text } else { p.faint };
+    row()
+        .key(key)
+        .role("button")
+        .label(label)
+        .h(28.0)
+        .w_full()
+        .px(8.0)
+        .gap(8.0)
+        .center_y()
+        .radius(6.0)
+        .focus_inset(p)
+        .hover_group_focus()
+        .fill(if pressed { p.pressed } else { Color::TRANSPARENT })
+        .hover(if pressed { Color::TRANSPARENT } else { p.hover })
+        .press(if pressed { Color::TRANSPARENT } else { p.pressed })
+        .child(icon(glyph, 16.0).color(ink).group_color(p.text))
+        .child(section_head::fade(text(label).font(UI).color(ink).group_color(p.text), UI))
 }

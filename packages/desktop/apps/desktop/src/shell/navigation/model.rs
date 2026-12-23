@@ -220,6 +220,7 @@ pub struct ViewInput {
     pub servers: SharedSlice<NavServer>,
     pub projects: Rc<[NavProject]>,
     pub collapsed: Rc<HashSet<String>>,
+    pub expanded_limits: Rc<HashMap<String, usize>>,
     pub subagents: Rc<HashMap<String, SubagentView>>,
     pub user_sections: Rc<[UserSection]>,
     /// Group by Project's groups in the order they were dragged to (`tabs::sections`
@@ -244,6 +245,7 @@ impl ViewInput {
             && (self.drafts.ptr_eq(&other.drafts) || self.drafts == other.drafts)
             && (self.servers.ptr_eq(&other.servers) || self.servers == other.servers)
             && rc_eq(&self.collapsed, &other.collapsed)
+            && rc_eq(&self.expanded_limits, &other.expanded_limits)
             && rc_eq(&self.subagents, &other.subagents)
             && (Rc::ptr_eq(&self.user_sections, &other.user_sections) || self.user_sections == other.user_sections)
             && (Rc::ptr_eq(&self.group_order, &other.group_order) || self.group_order == other.group_order)
@@ -490,13 +492,14 @@ impl Row {
 pub enum NavLine {
     Header { sec: u32 },
     Row { sec: u32, row: u32, pos: u32, size: u32 },
+    Footer { sec: u32 },
 }
 
 impl NavLine {
     #[inline]
     pub fn sec(self) -> u32 {
         match self {
-            Self::Header { sec } | Self::Row { sec, .. } => sec,
+            Self::Header { sec } | Self::Row { sec, .. } | Self::Footer { sec } => sec,
         }
     }
 }
@@ -505,6 +508,7 @@ impl NavLine {
 pub struct Section {
     pub id: String,
     pub vhdr_key: String,
+    pub vfooter_key: String,
     pub kind: SectionKind,
     pub heading: Option<SectionHeading>,
     /// Whether its header folds it: every headed section but Group by Date's Today.
@@ -519,6 +523,14 @@ pub struct Section {
     pub read: Rc<[(ServerKey, SharedStr)]>,
     /// Running sessions the section holds; a collapsed Running tray says how many.
     pub running: usize,
+    /// Total uncapped sessions (or drafts) in this section.
+    pub total_sessions: usize,
+    /// Root sessions currently hidden by `NavigationSettings::session_limit`.
+    pub capped_remaining: usize,
+    /// Whether this section has been expanded past its default `session_limit`.
+    pub capped_expanded: bool,
+    /// Whether any must-show root session was emitted past `visible_limit`.
+    pub capped_overflow_shown: bool,
 }
 
 pub struct ListView {
@@ -550,5 +562,6 @@ pub(super) fn emit_section_line_vkey(sections: &[Rc<Section>], line: NavLine, em
             let section = &sections[sec as usize];
             section.rows[row as usize].emit_vkey(&section.id, emit);
         }
+        NavLine::Footer { sec } => emit(&sections[sec as usize].vfooter_key),
     }
 }

@@ -57,6 +57,30 @@ named_enum! {
 }
 
 named_enum! {
+    /// Maximum number of recent sessions shown per section in the Sidebar before a "Show more"
+    /// control appears.
+    SessionLimit {
+        All => "all", "rune.navigation.limit.all",
+        Five => "5", "rune.navigation.limit.5",
+        Ten => "10", "rune.navigation.limit.10",
+        Twenty => "20", "rune.navigation.limit.20",
+        Fifty => "50", "rune.navigation.limit.50",
+    } default All
+}
+
+impl SessionLimit {
+    pub const fn count(self) -> Option<usize> {
+        match self {
+            Self::All => None,
+            Self::Five => Some(5),
+            Self::Ten => Some(10),
+            Self::Twenty => Some(20),
+            Self::Fifty => Some(50),
+        }
+    }
+}
+
+named_enum! {
     RowDetails {
         Compact => "compact", "navigation.setting.rowDetails.compact",
         Detailed => "detailed", "navigation.setting.rowDetails.detailed",
@@ -114,6 +138,7 @@ pub struct NavigationSettings {
     pub sidebar_sort: SidebarSort,
     pub group_by: GroupBy,
     pub manual_group_by: ManualGroupBy,
+    pub session_limit: SessionLimit,
     pub row_details: RowDetails,
     pub row_layout: Option<RowLayout>,
     /// Each row's second line names its project.
@@ -141,6 +166,7 @@ impl Default for NavigationSettings {
             sidebar_sort: SidebarSort::Recent,
             group_by: GroupBy::None,
             manual_group_by: ManualGroupBy::None,
+            session_limit: SessionLimit::All,
             row_details: RowDetails::Compact,
             row_layout: None,
             show_project: false,
@@ -212,6 +238,7 @@ impl NavigationSettings {
             "sidebarSort": self.sidebar_sort.name(),
             "groupBy": self.group_by.name(),
             "manualGroupBy": self.manual_group_by.name(),
+            "sessionLimit": self.session_limit.name(),
             "rowDetails": self.row_details.name(),
             "showProject": self.show_project,
             "showServer": self.show_server,
@@ -245,6 +272,7 @@ impl NavigationSettings {
             sidebar_sort: if side_tabs { SidebarSort::Manual } else { SidebarSort::parse(v["sidebarSort"].as_str()) },
             group_by: GroupBy::parse(v["groupBy"].as_str()),
             manual_group_by: ManualGroupBy::parse(v["manualGroupBy"].as_str()),
+            session_limit: SessionLimit::parse(v["sessionLimit"].as_str()),
             row_details: RowDetails::parse(v["rowDetails"].as_str()),
             show_project: v["showProject"].as_bool().unwrap_or(d.show_project),
             show_server: v["showServer"].as_bool().unwrap_or(d.show_server),
