@@ -307,7 +307,7 @@ function panel(env, view, props) {
                             lineHeight: 20,
                             tracking: -0.04,
                             tabular: true,
-                            color: "text-chrome",
+                            color: "context-numeric",
                             noWrap: true,
                         }),
                         tokLabel && hGap(7),
