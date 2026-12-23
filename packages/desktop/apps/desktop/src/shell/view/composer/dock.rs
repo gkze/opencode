@@ -449,6 +449,7 @@ fn composer_body_hash(
             crate::mentions::MentionsHost::mention_active(s),
             active_popup,
             active_option,
+            super::markdown_preview_active(s, ""),
         ),
         (
             chrome_stamp,
