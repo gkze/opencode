@@ -11,9 +11,21 @@ use super::{
     Status, ViewInput,
 };
 
+fn is_cappable(kind: super::SectionKind, heading: Option<&SectionHeading>) -> bool {
+    match kind {
+        super::SectionKind::Main => true,
+        super::SectionKind::Group => !matches!(
+            heading,
+            Some(SectionHeading::Status(super::StatusBucket::NeedsYou | super::StatusBucket::Running))
+        ),
+        _ => false,
+    }
+}
+
 pub(super) fn finish(
     item: Spec,
     input: &ViewInput,
+    session_limit: Option<usize>,
     requests: &FxHashMap<usize, FamilyRequest>,
     status_of: &dyn Fn(usize, &NavSession) -> Status,
     make_session_row: &dyn Fn(SessionEntry) -> Row,
@@ -24,13 +36,21 @@ pub(super) fn finish(
     let collapsed = collapsible && input.collapsed.contains(&item.id) != (item.kind == super::SectionKind::Hidden);
     let selected_key = input.selected.as_deref();
     let vhdr_key = format!("nav-vhdr-{}", item.id);
-    let (rows, hidden_mark, hidden_sessions, unread, read, running) = match item.entries {
+    let vfooter_key = format!("nav-vftr-{}", item.id);
+    let cap = if !collapsed && is_cappable(item.kind, item.heading.as_ref()) {
+        session_limit
+    } else {
+        None
+    };
+    let (rows, hidden_mark, hidden_sessions, unread, read, running, total_sessions, capped_remaining, capped_expanded, capped_overflow_shown) = match item.entries {
         SpecEntries::Drafts(drafts) => {
+            let total_sessions = drafts.len();
             let rows = drafts.into_iter().filter(|d| !collapsed || selected_key == Some(d.draft.key.as_ref())).map(Row::Draft).collect();
             let empty_keys: Rc<[(ServerKey, SharedStr)]> = Rc::from([]);
-            (rows, None, Rc::clone(&empty_keys), Rc::clone(&empty_keys), empty_keys, 0)
+            (rows, None, Rc::clone(&empty_keys), Rc::clone(&empty_keys), empty_keys, 0, total_sessions, 0, false, false)
         }
         SpecEntries::Sessions(entries) => {
+            let total_sessions = entries.len();
             let mut unread: Vec<(ServerKey, SharedStr)> = Vec::new();
             let mut read: Vec<(ServerKey, SharedStr)> = Vec::new();
             let mut running = 0usize;
@@ -43,36 +63,92 @@ pub(super) fn finish(
                     Status::Approval | Status::Question => {}
                 }
             }
-            // A collapsed section keeps only the selected row, except the Running tray, which folds
-            // away entirely.
-            let keep_selected = item.kind != super::SectionKind::Working;
-            let mut rows = Vec::with_capacity(if collapsed { 1 } else { entries.len() });
-            let mut hidden_mark = None;
-            let mut hidden_sessions: Vec<(ServerKey, SharedStr)> = Vec::new();
-            for mut e in entries {
-                let ses = &input.sessions[e.idx];
-                if !collapsed {
-                    rows.push(make_session_row(e));
-                    continue;
+            if let Some(base_limit) = cap {
+                let extra = input.expanded_limits.get(&item.id).copied().unwrap_or(0);
+                let visible_limit = base_limit.saturating_add(extra);
+                let mut rows = Vec::with_capacity(entries.len().min(visible_limit + 2));
+                let mut total_roots = 0usize;
+                let mut shown_roots = 0usize;
+                let mut capped_remaining = 0usize;
+                let mut capped_overflow_shown = false;
+                let mut idx = 0usize;
+                while idx < entries.len() {
+                    let start = idx;
+                    idx += 1;
+                    while idx < entries.len() && entries[idx].depth > 0 {
+                        idx += 1;
+                    }
+                    total_roots += 1;
+                    let tree = &entries[start..idx];
+                    let must_show = tree.iter().any(|e| {
+                        let ses = &input.sessions[e.idx];
+                        selected_key == Some(ses.key.as_ref())
+                            || requests.contains_key(&e.idx)
+                            || matches!(status_of(e.idx, ses), Status::Working | Status::Approval | Status::Question)
+                    });
+                    if shown_roots < visible_limit {
+                        shown_roots += 1;
+                        rows.extend(tree.iter().cloned().map(make_session_row));
+                    } else if must_show {
+                        capped_overflow_shown = true;
+                        rows.extend(tree.iter().cloned().map(make_session_row));
+                    } else {
+                        capped_remaining += 1;
+                    }
                 }
-                if keep_selected && selected_key == Some(ses.key.as_ref()) {
-                    e.subagents = None;
-                    e.more.clear();
-                    rows.push(make_session_row(e));
-                    continue;
+                let capped_expanded = extra > 0 && total_roots > base_limit;
+                let empty_keys: Rc<[(ServerKey, SharedStr)]> = Rc::from([]);
+                (rows, None, empty_keys, Rc::from(unread), Rc::from(read), running, total_sessions, capped_remaining, capped_expanded, capped_overflow_shown)
+            } else {
+                // A collapsed section keeps only the selected row, except the Running tray, which folds
+                // away entirely.
+                let keep_selected = item.kind != super::SectionKind::Working;
+                let mut rows = Vec::with_capacity(if collapsed { 1 } else { entries.len() });
+                let mut hidden_mark = None;
+                let mut hidden_sessions: Vec<(ServerKey, SharedStr)> = Vec::new();
+                for mut e in entries {
+                    let ses = &input.sessions[e.idx];
+                    if !collapsed {
+                        rows.push(make_session_row(e));
+                        continue;
+                    }
+                    if keep_selected && selected_key == Some(ses.key.as_ref()) {
+                        e.subagents = None;
+                        e.more.clear();
+                        rows.push(make_session_row(e));
+                        continue;
+                    }
+                    hidden_sessions.push((ses.server.clone(), ses.id.clone()));
+                    let st = status_of(e.idx, ses);
+                    if requests.contains_key(&e.idx) {
+                        hidden_mark = Some(HiddenMark::Attention);
+                    } else if matches!(st, Status::Unread | Status::Failed) && hidden_mark != Some(HiddenMark::Attention) {
+                        hidden_mark = Some(HiddenMark::Unread);
+                    } else if st == Status::Working && hidden_mark.is_none() {
+                        hidden_mark = Some(HiddenMark::Working);
+                    }
                 }
-                hidden_sessions.push((ses.server.clone(), ses.id.clone()));
-                let st = status_of(e.idx, ses);
-                if requests.contains_key(&e.idx) {
-                    hidden_mark = Some(HiddenMark::Attention);
-                } else if matches!(st, Status::Unread | Status::Failed) && hidden_mark != Some(HiddenMark::Attention) {
-                    hidden_mark = Some(HiddenMark::Unread);
-                } else if st == Status::Working && hidden_mark.is_none() {
-                    hidden_mark = Some(HiddenMark::Working);
-                }
+                (rows, hidden_mark, Rc::from(hidden_sessions), Rc::from(unread), Rc::from(read), running, total_sessions, 0, false, false)
             }
-            (rows, hidden_mark, Rc::from(hidden_sessions), Rc::from(unread), Rc::from(read), running)
         }
     };
-    Section { id: item.id, vhdr_key, kind: item.kind, heading: item.heading, collapsible, collapsed, rows, hidden_mark, hidden_sessions, unread, read, running }
+    Section {
+        id: item.id,
+        vhdr_key,
+        vfooter_key,
+        kind: item.kind,
+        heading: item.heading,
+        collapsible,
+        collapsed,
+        rows,
+        hidden_mark,
+        hidden_sessions,
+        unread,
+        read,
+        running,
+        total_sessions,
+        capped_remaining,
+        capped_expanded,
+        capped_overflow_shown,
+    }
 }
