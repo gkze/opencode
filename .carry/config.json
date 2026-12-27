@@ -71,6 +71,26 @@
     },
     {
       "id": "app-typography",
+      "jsonRepairs": [
+        {
+          "path": "packages/desktop/apps/desktop/assets/web-plugin-records-en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "context",
+            "hash"
+          ]
+        },
+        {
+          "path": "packages/desktop/apps/desktop/src/plugin_host/runtime/prebaked_en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "context",
+            "hash"
+          ]
+        }
+      ],
       "branch": "rune-typography",
       "description": "feat(desktop): customize message line height with native defaults",
       "requires": [
