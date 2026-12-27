@@ -137,21 +137,6 @@
       ]
     },
     {
-      "id": "interactive-wordmark",
-      "branch": "rune-wordmark",
-      "description": "feat(desktop): add interactive blueprint trace and tactile relief to new-session wordmark",
-      "requires": [
-        "vertical-tabs-header"
-      ],
-      "verify": [
-        [
-          "sh",
-          "-c",
-          "cd packages/desktop && bash scripts/guardrails.sh"
-        ]
-      ]
-    },
-    {
       "id": "sidebar-session-limit",
       "branch": "rune-sidebar-limit",
       "description": "feat(desktop): increase sidebar session list limit",
