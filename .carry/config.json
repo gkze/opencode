@@ -137,6 +137,59 @@
       ]
     },
     {
+      "id": "grok-build-ui",
+      "jsonRepairs": [
+        {
+          "path": "packages/desktop/apps/desktop/assets/web-plugin-records-en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "file",
+            "hash"
+          ]
+        },
+        {
+          "path": "packages/desktop/apps/desktop/assets/web-plugin-records-en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "review",
+            "hash"
+          ]
+        },
+        {
+          "path": "packages/desktop/apps/desktop/src/plugin_host/runtime/prebaked_en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "file",
+            "hash"
+          ]
+        },
+        {
+          "path": "packages/desktop/apps/desktop/src/plugin_host/runtime/prebaked_en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "review",
+            "hash"
+          ]
+        }
+      ],
+      "branch": "rune-grok-build",
+      "description": "feat(desktop): restyle OpenCode Rune to match Grok Build 3.35",
+      "requires": [
+        "vertical-tabs-header"
+      ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
       "id": "sidebar-session-limit",
       "branch": "rune-sidebar-limit",
       "description": "feat(desktop): increase sidebar session list limit",
