@@ -450,7 +450,7 @@ fn composer_body_hash(
             *s.kernel.slots.untracked(&crate::attachments::ALT_HELD),
             crate::mentions::MentionsHost::mention_active(s),
             active_popup,
-            active_option,
+            (active_option, super::markdown_preview_active(s, "")),
         ),
         (
             chrome_stamp,
