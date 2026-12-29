@@ -39,12 +39,19 @@ impl App {
                 true
             }
             Bind::Newline => {
-                self.composer.insert("\n");
-                self.composer_on_change(tx);
+                self.composer_newline(tx);
                 true
             }
             _ => false,
         }
+    }
+
+    /// Starts a new line, carrying on the Markdown list the caret is in.
+    fn composer_newline(&mut self, tx: &mut Tx) {
+        if self.composer_shell_mode() || !session_view::composer::continue_list(&mut self.composer) {
+            self.composer.insert("\n");
+        }
+        self.composer_on_change(tx);
     }
 
     fn dispatch_prompt_key(&mut self, ev: &KeyEvent, tx: &mut Tx) -> bool {
@@ -76,8 +83,7 @@ impl App {
                     self.send(tx);
                 }
             } else {
-                self.composer.insert("\n");
-                self.composer_on_change(tx);
+                self.composer_newline(tx);
             }
             return true;
         }
