@@ -495,7 +495,7 @@ pub fn project(input: &ViewInput, settings: &NavigationSettings, prev: Option<&L
             if empty && !matches!(item.heading, Some(SectionHeading::Project { shelf: Some(_), .. })) {
                 return None;
             }
-            let mut sec = finish(item, input, &requests, &status_of, &make_session_row);
+            let mut sec = finish(item, input, settings.session_limit.count(), &requests, &status_of, &make_session_row);
             // An ordinary, even collapsed, section wins over the shortcut.
             if !empty && let Some(SectionHeading::Project { shelf, .. }) = &mut sec.heading {
                 *shelf = None;
@@ -565,13 +565,24 @@ fn carry_epochs(prev: &ListView, sections: &mut [Rc<Section>], dropped: bool) {
 }
 
 fn build_lines(sections: &[Rc<Section>], skip_working: bool) -> (Rc<[NavLine]>, u64) {
-    let cap: usize = sections.iter().filter(|s| !(skip_working && s.kind == SectionKind::Working)).map(|s| usize::from(s.heading.is_some()) + s.rows.len()).sum();
+    let cap: usize = sections
+        .iter()
+        .filter(|s| !(skip_working && s.kind == SectionKind::Working))
+        .map(|s| {
+            usize::from(s.heading.is_some())
+                + s.rows.len()
+                + usize::from(!s.collapsed && (s.capped_remaining > 0 || s.capped_expanded))
+        })
+        .sum();
     let mut lines = Vec::with_capacity(cap);
     for (sec_idx, sec) in sections.iter().enumerate() {
         if skip_working && sec.kind == SectionKind::Working { continue; }
         if sec.heading.is_some() { lines.push(NavLine::Header { sec: sec_idx as u32 }); }
         let size = sec.rows.len() as u32;
         lines.extend((0..size).map(|row| NavLine::Row { sec: sec_idx as u32, row, pos: row + 1, size }));
+        if !sec.collapsed && (sec.capped_remaining > 0 || sec.capped_expanded) {
+            lines.push(NavLine::Footer { sec: sec_idx as u32 });
+        }
     }
     let version = compute_lines_version(sections, &lines);
     (Rc::from(lines), version)
@@ -599,6 +610,12 @@ fn compute_lines_version(sections: &[Rc<Section>], lines: &[NavLine]) -> u64 {
                     }
                 }
             }
+            NavLine::Footer { sec } => {
+                2u8.hash(&mut h);
+                let s = &sections[sec as usize];
+                s.capped_remaining.hash(&mut h);
+                s.capped_expanded.hash(&mut h);
+            }
         }
         super::model::emit_section_line_vkey(sections, line, &mut |k| k.hash(&mut h));
     }
@@ -617,11 +634,12 @@ pub(super) fn try_patch_selection(
     if prev_selected != next_selected {
         let is_safe = |key: &str| -> bool {
             for sec in &prev_list.sections {
-                for r in &sec.rows {
+                for (i, r) in sec.rows.iter().enumerate() {
                     match r {
                         Row::Draft(d) if &*d.draft.key == key => return !sec.collapsed,
                         Row::Session(sr) if &*sr.session.key == key => {
                             return !(sec.collapsed
+                                || sec.first_overflow_row.is_some_and(|first| i >= first)
                                 || sr.archived
                                 || sr.session.archived
                                 || sr.session.hidden
@@ -696,6 +714,7 @@ pub(super) fn try_patch_drafts(prev_list: &ListView, next_drafts: &[NavDraft]) -
     sections[0] = Rc::new(Section {
         id: prev_sec.id.clone(),
         vhdr_key: prev_sec.vhdr_key.clone(),
+        vfooter_key: prev_sec.vfooter_key.clone(),
         kind: SectionKind::Drafts,
         heading: None,
         collapsible: false,
@@ -706,6 +725,9 @@ pub(super) fn try_patch_drafts(prev_list: &ListView, next_drafts: &[NavDraft]) -
         unread: Rc::clone(&prev_sec.unread),
         read: Rc::clone(&prev_sec.read),
         running: 0,
+        capped_remaining: 0,
+        capped_expanded: false,
+        first_overflow_row: None,
     });
     let (order, lines_inline, lines_shelf) = if let Some(tail) = tail {
         let mut next_order = Vec::with_capacity(sections[0].rows.len() + tail.len());
