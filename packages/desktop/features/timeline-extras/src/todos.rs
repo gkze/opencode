@@ -18,6 +18,7 @@ use serde_json::Value;
 use session_view::focus::FocusExt;
 use session_view::palette::Pal;
 use session_view::style::UI;
+use session_view::tooltip::overflow_help;
 use session_view::virtual_key::{format_index_key, with_prefixed_key};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -581,7 +582,7 @@ fn pill_shell(host: &dyn TodosHost, p: &Pal, id: &str) -> Option<El> {
     let mut chip = with_prefixed_key("todo-pill-", id, |k| host.todo_chip(p, k, label(&todos), host.todo_open()))
         .pl(8.0).gap(6.0).shrink().min_w(0.0)
         .child(glyph(p, now.status, 0.0, None))
-        .child(with_prefixed_key("todo-now-", id, |k| text(now.content.as_str()).key(k)).dir(rune::Direction::Auto).font(UI).color(p.text).truncate_fade().max_w(PILL_TEXT_MAX).shrink().min_w(0.0));
+        .child(overflow_help(with_prefixed_key("todo-now-", id, |k| text(now.content.as_str()).key(k)).dir(rune::Direction::Auto).font(UI).color(p.text).truncate_fade().max_w(PILL_TEXT_MAX).shrink().min_w(0.0)).help_above());
     if more > 0 {
         // Desktop's compact `Badge`: 16 tall, a hairline over `layer-02`.
         let hairline = rune::Shadow { spread: 0.5, color: p.border, inset: true, ..rune::Shadow::default() };

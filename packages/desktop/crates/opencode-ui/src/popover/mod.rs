@@ -29,6 +29,7 @@ use rune_theme_opencode::icons as ic;
 
 use crate::palette::{Elevate as _, Pal};
 use crate::style::{UI, UI_MED};
+use crate::tooltip::overflow_help;
 use crate::virtual_key::{format_index_key, with_prefixed_key};
 
 pub use list::ViewportWindow;
@@ -442,7 +443,7 @@ fn finish_option_row(p: &Pal, look: Look, r: El, o: Opt) -> El {
             None => text(o.label),
         };
         row().key("words").grow(1.0).shrink().min_w(0.0).gap(look.gap).center_y()
-            .child(label.key("label").font(font).color(ink).shrink().truncate_fade())
+            .child(overflow_help(label.key("label").font(font).color(ink).shrink().truncate_fade()))
             .children(o.after)
     };
     r.children(o.lead)
@@ -462,7 +463,7 @@ pub fn group_header(p: &Pal, look: Look, key: impl Into<String>, label: &str, to
 
 fn group_header_inner(p: &Pal, look: Look, key: String, label: &str, top: f32) -> El {
     row().key(key).transition(Transition::none()).h(top + HEADER_H).w_full().pl(look.label_x()).pr(look.pad_r).pt(top).pb(2.0)
-        .child(text(label.to_owned()).font(HEADER).color(p.faint).shrink().truncate_fade())
+        .child(overflow_help(text(label.to_owned()).font(HEADER).color(p.faint).shrink().truncate_fade()))
 }
 
 /// `composer-suggestions` inherits the page's 13/24 regular face with normal letter spacing.

@@ -74,8 +74,15 @@ pub(crate) fn project_badge_slot(glyph: El) -> El {
     el().key("avatar").size(16.0, 16.0).center().child(glyph)
 }
 
-/// `t` on one line, fading out over `FADE` where it runs past its box.
+/// `t` on one line, fading out over `FADE` where it runs past its box, its whole text then in a
+/// tooltip on hover.
 pub(crate) fn fade(t: El, font: TextStyle) -> El {
+    opencode_ui::tooltip::overflow_help(fade_quiet(t, font))
+}
+
+/// [`fade`] with no tooltip, for session rows whose preview card (`tab_preview`) already shows
+/// the whole title on hover.
+pub(crate) fn fade_quiet(t: El, font: TextStyle) -> El {
     t.truncate_fade_width(FADE / font.size)
 }
 

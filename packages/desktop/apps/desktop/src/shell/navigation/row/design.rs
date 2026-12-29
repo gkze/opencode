@@ -7,7 +7,7 @@ use opencode_ui::palette::Pal;
 use rune::{Color, El, TextStyle, row, text};
 
 use super::items::SUB_META;
-use crate::view::sidebar::section_head::fade;
+use crate::view::sidebar::section_head::fade_quiet;
 
 /// The gap between a two-line row's lines: 3 pt more than the review's mocks, so the lines read apart.
 pub(crate) const LINE_GAP: f32 = 3.0;
@@ -185,5 +185,5 @@ pub(crate) fn slot_age_width(age: &str) -> f32 {
 }
 
 fn meta_text(s: &str, color: Color) -> El {
-    fade(text(s).font(SUB_META).color(color).shrink().min_w(0.0), SUB_META).dir(rune::Direction::Auto)
+    fade_quiet(text(s).font(SUB_META).color(color).shrink().min_w(0.0), SUB_META).dir(rune::Direction::Auto)
 }
