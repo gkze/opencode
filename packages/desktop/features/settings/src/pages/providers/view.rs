@@ -458,7 +458,7 @@ fn console_row_frame(p: &Pal, pi_id: &str, workspace: &str, toggle: Option<El>, 
         .child(row().gap(8.0).shrink().min_w(0.0).center_y().child(text(t!("provider.connect.opencode.name")).font(NAME).color(p.text).truncate()).child(badge(p, workspace)))
         .children(toggle);
     let lead = row().grow(1.0).shrink().min_w(0.0).gap(8.0).center_y()
-        .child(widgets::provider_mark("opencode", if p.dark { Color::WHITE } else { Color::BLACK }))
+        .child(widgets::provider_mark_for(p, "opencode", if p.dark { Color::WHITE } else { Color::BLACK }))
         .child(summary);
     let mut header = row().key("settings-provider-console-header").w_full().min_h(48.0).py(10.0).gap(16.0).center_y().child(lead).child(trailing);
     if crate::rows_wrap() {
@@ -539,7 +539,7 @@ fn sign_in_button(ops: &dyn ProvidersOps, p: &Pal, id: &str, status: &Connection
 #[inline(never)]
 fn connected_row_frame(p: &Pal, pi: &ProviderRow, integration: Option<&Integration>, go_usage: Option<El>, trailing: Option<El>, env_hint: bool) -> El {
     let lead = row().grow(1.0).shrink().min_w(0.0).gap(8.0).center_y()
-        .child(widgets::provider_mark(&pi.id, if p.dark { Color::WHITE } else { Color::BLACK }))
+        .child(widgets::provider_mark_for(p, &pi.id, if p.dark { Color::WHITE } else { Color::BLACK }))
         .child(
             row().gap(8.0).shrink().min_w(0.0).center_y()
                 .child(text(pi.name.clone()).font(NAME).color(p.text).truncate().help_when_truncated(pi.name.clone()).help_above())
@@ -587,7 +587,7 @@ fn popular_row_frame(p: &Pal, id: &str, name: &str, connect_btn: El) -> El {
     let copy = col().grow(1.0).shrink().min_w(0.0).gap(6.0).child(main).children(note(id).map(|n| text(n).font(BODY).color(p.muted).wrap()));
     let mark_ink = if id == "opencode" { if p.dark { Color::WHITE } else { Color::BLACK } } else { p.icon };
     with_prefixed_key("settings-popular-", id, |k| row().key(k)).w_full().py(16.0).gap(16.0).center_y()
-        .child(row().grow(1.0).shrink().min_w(0.0).gap(8.0).child(widgets::provider_mark(id, mark_ink)).child(copy))
+        .child(row().grow(1.0).shrink().min_w(0.0).gap(8.0).child(widgets::provider_mark_for(p, id, mark_ink)).child(copy))
         .child(connect_btn)
 }
 

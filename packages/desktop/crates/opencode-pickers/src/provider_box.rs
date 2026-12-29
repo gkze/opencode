@@ -78,9 +78,11 @@ pub fn glyph(p: &Pal, look: Look, provider: &str, model: &str, name: &str) -> Op
             }
         }
     };
+    let bare_tint = opencode_ui::provider_mark::color_for(p, provider, Some(model), p.icon_muted);
+    let box_tint = opencode_ui::provider_mark::color_for(p, provider, Some(model), tile_ink(p));
     Some(match look {
         Look::None => return None,
-        Look::Bare => return found.map(|i| icon(i, BARE).key("provider-glyph").color(p.icon_muted)),
+        Look::Bare => return found.map(|i| icon(i, BARE).key("provider-glyph").color(bare_tint)),
         Look::Whisper => {
             let box_el = el().key("provider-box").size(BOX, BOX).radius(RADIUS).center();
             let box_el = if opencode_ui::glass::is_active() {
@@ -88,7 +90,7 @@ pub fn glyph(p: &Pal, look: Look, provider: &str, model: &str, name: &str) -> Op
             } else {
                 box_el.fill(if p.dark { w(0.07) } else { b(0.045) })
             };
-            box_el.child(mark(tile_ink(p), GLYPH))
+            box_el.child(mark(box_tint, GLYPH))
         }
     })
 }

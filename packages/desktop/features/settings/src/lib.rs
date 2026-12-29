@@ -256,8 +256,8 @@ impl Default for Settings {
             background_notice_shown: false,
             disable_local_server: false,
             spellcheck_languages: Vec::new(),
-            // The Review plugin's store starts wrapping (`gui-plugins/src/review/index.ts:46-48`).
-            mobile_diff_wrap: true,
+            // Default diff/file line wrapping off (toggleable in Settings > General > Wrap lines).
+            mobile_diff_wrap: false,
             mobile_titlebar: TitlebarPosition::default(),
             chatgpt_welcome_seen: false,
             sounds: Sounds::default(),

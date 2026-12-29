@@ -108,6 +108,7 @@ pub(super) struct JumpMount<'a> {
     pub(super) location_missing: bool,
     pub(super) has_pills: bool,
     pub(super) plugin_pills: Option<(u64, u64)>,
+    pub(super) bottom_inset: f32,
     pub(super) env: RetainedFrameEnv,
 }
 
@@ -378,7 +379,7 @@ fn build_jump_inner(
 pub(super) fn mount_jump_controls(s: &App, p: &Pal, mount: JumpMount<'_>) -> El {
     let host = col()
         .key("session-jump-controls")
-        .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0));
+        .pin(Some(0.0), Some(0.0), Some(0.0), Some(mount.bottom_inset));
     let Some(slot) = s.kernel.slots.try_untracked(&SESSION_OVERLAY_REGIONS) else {
         return host.child(build_jump_inner(
             s,

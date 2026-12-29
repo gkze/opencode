@@ -148,7 +148,8 @@ mod web {
             let k = (pitch / 3.0) as f32;
             let at = [(sx - bx) as f32, (sy - by) as f32];
             let (stem, weak) = letter_colors(p);
-            let (stem, weak) = (stem.alpha(stem.a * 0.16), weak.alpha(weak.a * 0.16));
+            let alpha = p.wordmark_alpha();
+            let (stem, weak) = (stem.alpha(stem.a * alpha), weak.alpha(weak.a * alpha));
             let still = logo_at(k, stem, weak).key("wordmark").absolute(at[0], at[1]);
             let boxed =
                 el().key("wordmark-box").w(bw as f32).h(bh as f32).instant_changes().child(still);

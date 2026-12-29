@@ -7,11 +7,11 @@ use rune_kit::diff::FileStatus;
 use rune_theme_opencode::icons as ic;
 use rune_theme_opencode::tree_icons::TreeIcon;
 use crate::palette::{Pal, kit};
-use crate::style::UI;
+use crate::style::{HEADER_H, HEADER_INSET, UI};
 
 /// The header and toolbar height, and where their content starts past the toggle
 /// (`data-sidebar-toggle-gap="10"`).
-pub const BAR_H: f32 = 48.0;
+pub const BAR_H: f32 = HEADER_H;
 pub const TOGGLE_INSET: f32 = 54.0;
 pub const ROW_H: f32 = 28.0;
 /// Each tree level's indent in Desktop's Pierre tree (`@pierre/trees@1.0.0-beta.6` `dist/style.js` +
@@ -42,8 +42,9 @@ static CHEVRON_RIGHT: Icon = Icon {
 
 fn sidebar_toggle_shell(p: &Pal, key: &'static str, open: bool, disabled: bool, end: bool) -> El {
     // `session-review-v2-sidebar-toggle`: 8 from the inline start, or from the inline end with
-    // the sidebar on the end edge (`data-sidebar-side="end"`).
-    let b = if end { el().pin(None, Some(9.5), Some(8.0), None) } else { el().absolute(8.0, 9.5) };
+    // the sidebar on the end edge (`data-sidebar-side="end"`), vertically centred in `BAR_H`.
+    let y = HEADER_INSET;
+    let b = if end { el().pin(None, Some(y), Some(8.0), None) } else { el().absolute(8.0, y) };
     // Flatten disabled 50% opacity directly into fill + ink so neither unselected nor locked-open
     // toggles allocate an isolated GPU `Disposition::Render` layer: transparent fills scale ink
     // alpha directly, and filled toggles dim the fill and pre-blend `flat(icon, flat(fill, bg))`

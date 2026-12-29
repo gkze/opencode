@@ -215,26 +215,45 @@ impl TabPreviewHost for App {
     }
 
     fn layout_has_sidebar(&self) -> bool {
-        self.tab_layout().has_sidebar()
+        self.shows_sidebar()
     }
 
     fn tab_card(&self, id: &str) -> Option<TabCard> {
-        let tab = self.tab(id)?;
-        // Its session, on its own server (`props.session`): none, no card.
-        let face = crate::view::tab_strip::face(self, tab);
-        let title = face.session_title?;
-        let dir = if face.dir.is_empty() {
-            tab.directory.as_str()
+        if let Some(tab) = self.tab(id) {
+            // Its session, on its own server (`props.session`): none, no card.
+            let face = crate::view::tab_strip::face(self, tab);
+            let title = face.session_title?;
+            let dir = if face.dir.is_empty() {
+                tab.directory.as_str()
+            } else {
+                face.dir
+            };
+            let project = crate::view::project_or_dir(face.project, dir);
+            let path = self.tilde(&tab.server, dir);
+            // The server, only while several are listed in the registry and it isn't the app's own (`servers.tag`, `tab-nav.tsx:202-207`).
+            let server = crate::servers::registry::tag_of(self, &tab.server);
+            return Some(TabCard {
+                project,
+                title: title.to_owned(),
+                path,
+                server,
+            });
+        }
+        let nav_key = id.strip_prefix("nav:")?;
+        let input = crate::shell::navigation::cached_or_collect_input(self);
+        let session = input.sessions.iter().find(|n| &*n.key == nav_key)?;
+        let title = crate::tabs::tab_title(&session.title);
+        let dir = session.directory.as_ref();
+        let project = if session.project_name.is_empty() {
+            crate::view::project_or_dir(None, dir)
         } else {
-            face.dir
+            session.project_name.to_string()
         };
-        let project = crate::view::project_or_dir(face.project, dir);
-        let path = self.tilde(&tab.server, dir);
-        // The server, only while several are listed in the registry and it isn't the app's own (`servers.tag`, `tab-nav.tsx:202-207`).
-        let server = crate::servers::registry::tag_of(self, &tab.server);
+        let path = self.tilde(&session.server, dir);
+        let server = crate::servers::registry::tag_of(self, &session.server);
         Some(TabCard {
             project,
-            title: title.to_owned(),
+            title,
             path,
             server,
         })

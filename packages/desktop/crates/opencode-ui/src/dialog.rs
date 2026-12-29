@@ -19,7 +19,7 @@ use rune::{Color, ColorSpan, El, Icon, Span, Spring, TextEdit, TextStyle, Transi
 use rune_kit::search::Fold;
 use rune_theme_opencode::icons as ic;
 
-use crate::palette::{Elevate as _, Pal};
+use crate::palette::Pal;
 use crate::scroller::{Bar, scroller};
 use crate::style::{UI, field};
 use crate::widgets::{DIALOG_CLOSE, DialogKind, dialog_card};
@@ -75,7 +75,9 @@ pub fn transition() -> Transition {
     if crate::style::settled_software() {
         return Transition::none();
     }
-    Transition::scale(0.96).springs(rune::SpringPair::new(Spring::new(0.2, 0.0), Spring::new(0.15, 0.0)))
+    Transition::scale(0.95)
+        .combined(Transition::opacity())
+        .springs(rune::SpringPair::new(Spring::new(0.25, 0.0), Spring::new(0.20, 0.0)))
 }
 
 /// The backdrop uses the card's timing without scaling the window-sized scrim.
@@ -302,8 +304,8 @@ fn compact_listbox_scroll_inner(key: &'static str, label: &'static str, p: &Pal,
 /// `.command-palette-compact` dialog card (`12 pt` rounded `p.bg_base` surface with `p.overlay`
 /// elevation, search wrapper, `::after` hairline, optional section bar, and scrollable body).
 pub fn compact_dialog_card(p: &Pal, card: CompactCard, size: [f32; 2], search: El, section: Option<El>, scroll: El) -> El {
-    col().key(card.dialog).role("dialog").label_static(card.label).w(size[0]).h(size[1]).radius(12.0)
-        .fill(p.bg_base).elevate(p.overlay).clip_soft(0.0).transition(Transition::none()).motion(Spring::NONE)
+    dialog_card(p, DialogKind::List).key(card.dialog).label_static(card.label).w(size[0]).h(size[1])
+        .transition(Transition::none())
         .child(col().key(card.search).w_full().pt(6.0).px(6.0).child(search))
         .child(rune::hairline(p.border).key(card.divider).w_full().mt(6.0).mb(2.0))
         .children(section)

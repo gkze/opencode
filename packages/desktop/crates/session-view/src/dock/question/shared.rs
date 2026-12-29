@@ -481,7 +481,8 @@ pub(super) fn progress<S: DockHost>(s: &S, p: &Pal, f: &Form, bound: &std::rc::R
     }
     row().key("q-progress").gap(2.0).center_y().children((0..total).map(|i| {
         let active = i == tab;
-        let color = if active { p.icon_muted } else if answered(s, f, i) { if opencode_ui::glass::is_active() && p.dark { p.accent } else { p.bg_accent } } else { p.q.layer4 };
+        let active_dash = if p.catppuccin_accents() { p.bg_accent } else { p.icon_muted };
+        let color = if active { active_dash } else if answered(s, f, i) { if opencode_ui::glass::is_active() && p.dark { p.accent } else { p.bg_accent } } else { p.q.layer4 };
         let seg = dash_segment_face(p, i, color, live, active);
         if live {
             let bound = std::rc::Rc::clone(bound);
