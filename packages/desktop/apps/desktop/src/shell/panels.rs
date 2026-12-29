@@ -188,6 +188,14 @@ impl PanelsHost for App {
         crate::view::chrome().sidebar_header()
     }
 
+    fn expanded_leading_inset(&self) -> f32 {
+        if !*self.sidebar_open && self.shows_sidebar() {
+            crate::view::chrome().toggle_space(false)
+        } else {
+            0.0
+        }
+    }
+
     fn composer_focused_untracked(&self) -> bool {
         rune::Tracked::untracked(&self.composer).focused
     }
