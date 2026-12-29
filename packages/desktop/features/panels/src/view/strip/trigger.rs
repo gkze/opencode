@@ -6,6 +6,7 @@ use opencode_ui::focus::FocusExt;
 use opencode_ui::one_line::one_line;
 use opencode_ui::palette::Pal;
 use opencode_ui::tab::TabExt;
+use opencode_ui::tooltip::overflow_help;
 use opencode_ui::virtual_key::with_prefixed_key;
 use rune::{Color, Drag, El, PointerPress, Tx, el, icon, row, text};
 use rune_theme_opencode::icons as ic;
@@ -502,13 +503,13 @@ fn build_tab_trigger_inner(p: &Pal, args: TabTriggerArgs<'_>, hooks: &TabTrigger
         if let Some(glyph) = &entry.tab.icon {
             pill = pill.child(icon(glyph, 16.0).color(if active { p.icon } else { p.icon_muted }));
         }
-        pill = pill.child(
+        pill = pill.child(overflow_help(
             text(one_line(&entry.tab.title).into_owned())
                 .font(TAB_UI)
                 .color(label_color)
                 .truncate_fade()
                 .shrink(),
-        );
+        ));
     }
 
     if let Some(badge) = &entry.tab.badge {
