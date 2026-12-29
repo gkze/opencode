@@ -33,7 +33,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN: ${{ inputs.run || github.event.workflow_run.id }}
-      ATTEMPTS: "10"
+      ATTEMPTS: "30"
     steps:
       - name: Rerun jobs no runner acquired
         run: |

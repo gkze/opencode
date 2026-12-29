@@ -166,11 +166,10 @@ jobs:
 
   # Hosted macOS runners are scarce, and a job none acquires is cancelled after 15 minutes without running
   # a step. fork-reacquire.yml on carry/control then reruns only those jobs, so each architecture's build
-  # counts once it succeeds. Attempts alternate between the two pools: Intel cross-packages arm64, and
-  # Apple Silicon also smoke-tests it.
+  # counts once it succeeds. The Apple Silicon pool hardly ever has room, so Intel cross-packages arm64.
   desktop-arm64:
     needs: [version, cli]
-    runs-on: ${{ contains(fromJSON('["2","4","6","8","10"]'), format('{0}', github.run_attempt)) && 'macos-26' || 'macos-15-intel' }}
+    runs-on: macos-15-intel
     timeout-minutes: 180
     outputs:
       manifest: ${{ steps.desktop.outputs.manifest }}

@@ -257,6 +257,18 @@
       ]
     },
     {
+      "id": "label-tooltips",
+      "branch": "rune-label-tooltips",
+      "description": "feat(desktop): show a cut-off label's full text on hover",
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
       "id": "fork-release-desktop",
       "branch": "rune-release",
       "description": "feat(release): package Rune nightlies with fork updates",
