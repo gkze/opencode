@@ -2,6 +2,7 @@ pub(crate) mod host;
 pub(crate) mod pose;
 mod regions;
 pub(crate) mod stamps;
+pub(crate) mod turn_rail;
 
 pub(crate) use host::CodeWrapState;
 pub(crate) use regions::{
@@ -251,7 +252,7 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
                             || with_prefixed_key("timeline-fade-", shown, |fade_key| {
                                 rune::region_with(fade_key, (shown, fade_inputs), || {
                                     let t = rune::Tracked::untracked(&s.transcripts).get(shown).filter(|_| !loading);
-                                    let scroll = session_view::timeline::timeline_with_top(s, p, shown, t, lane, top)
+                                    let scroll = session_view::timeline::timeline_with_top(s, p, shown, t, lane, top).on_scroll_offset(turn_rail::watch_scroll(s))
                                         .on_focus_within_change(|s: &mut App, focused, tx| {
                                             if !focused || !crate::panels::blur_side_focus(s) {
                                                 tx.live_only();
@@ -314,7 +315,7 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
             p,
             regions::JumpMount { id, shown, child, location_missing, has_pills, plugin_pills, bottom_inset: composer_h, env: frame_env },
         );
-        content = content.child(jump_controls);
+        content = content.child(jump_controls).child(turn_rail::mount(s, p, shown, if with_header { session_view::style::HEADER_H } else { 0.0 }, composer_h));
         if allow_bar_hover {
             content = with_prefixed_key("scroll-", shown, |scroll_key| content.scroll_bar_hover(scroll_key));
         }
