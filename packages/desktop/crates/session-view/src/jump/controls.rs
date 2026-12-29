@@ -33,11 +33,30 @@ pub(super) fn wrap_timeline_scroll(
 ) -> El {
     let scroll = scroll.scroll_bar_styled(crate::palette::scroll_bar(p).track_offset(top, 0.0).hover_target());
     let top_fade = (fade_top && !landing).then(|| {
+        let bg = p.bg_base;
+        let blur_active = opencode_ui::style::glass_blur_active(p);
+        let stops = if blur_active {
+            [
+                (0.0, bg.alpha(0.48)),
+                (0.25, bg.alpha(0.34)),
+                (0.55, bg.alpha(0.16)),
+                (0.82, bg.alpha(0.05)),
+                (1.0, bg.alpha(0.0)),
+            ]
+        } else {
+            [
+                (0.0, bg.alpha(0.68)),
+                (0.25, bg.alpha(0.48)),
+                (0.55, bg.alpha(0.22)),
+                (0.82, bg.alpha(0.06)),
+                (1.0, bg.alpha(0.0)),
+            ]
+        };
         el().key("timeline-top-fade")
             .transition(rune::Transition::none())
-            .pin(Some(10.0), Some(top), Some(10.0), None)
+            .pin(Some(0.0), Some(top), Some(0.0), None)
             .h(TOP_FADE_HEIGHT)
-            .linear_gradient(std::f32::consts::PI, [(0.0, p.bg_base), (1.0, p.bg_base.alpha(0.0))])
+            .linear_gradient(std::f32::consts::PI, stops)
             .inert()
             .a11y_hidden()
     });
@@ -62,9 +81,8 @@ pub(super) fn wrap_timeline_scroll(
         .grow(1.0)
         .shrink()
         .min_h(0.0)
-        .mt(top)
         .clip_fade_linear(0.0, if landing { TOP_FADE_HEIGHT } else { 0.0 }, 0.0, 0.0)
-        .child(scroll.mt(-top));
+        .child(scroll);
     let fade = with_prefixed_key("timeline-fade-", id, |k| col().key(k))
         .grow(1.0)
         .shrink()

@@ -53,14 +53,21 @@ fn maker_icon(p: &Pal, pk: &crate::Pickers, model: &Model) -> El {
     // wore Claude's logo beside a Fable 5 wearing Anthropic's. Every model it serves is
     // Anthropic's. Desktop's `makerOf` has the same gap, which is plainly a bug: the icon is the
     // maker's "so a model looks the same whichever provider serves it".
-    let glyph = maker_of(model.id(), fam)
-        .or_else(|| (model.provider() == "claude-agent").then_some("anthropic"))
-        .and_then(|maker| opencode_ui::provider_mark::icon_for(maker, None, None))
+    let maker = maker_of(model.id(), fam)
+        .or_else(|| (model.provider() == "claude-agent").then_some("anthropic"));
+    let glyph = maker
+        .and_then(|m| opencode_ui::provider_mark::icon_for(m, None, None))
         .unwrap_or_else(|| opencode_ui::provider_mark::mark(&model.key));
+    let tint = opencode_ui::provider_mark::color_for(
+        p,
+        maker.unwrap_or_else(|| model.provider()),
+        Some(model.id()),
+        p.icon_muted,
+    );
     el().key("preset-icon")
         .size(14.0, 14.0)
         .center()
-        .child(icon(glyph, 14.0).color(p.icon_muted))
+        .child(icon(glyph, 14.0).color(tint))
 }
 
 const SPEED_SIZE: f32 = 11.0;

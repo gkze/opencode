@@ -396,10 +396,10 @@ fn pane_box_inner(host: &dyn PanelsHost, ops: &dyn PaneBoxOps, p: &Pal, args: Pa
         if let Some(tab_key) = active_tab_key {
             panel = panel.role("tabpanel").labelled_by(tab_key);
         }
-        // `tabs.css:589`: `border-bottom: 0.5px solid border-base`, a device pixel of room.
+        // Bottom hairline lives inside `bar` (`border_sides`) so it aligns at exact `y = HEADER_H - 0.5`
+        // with `session-header` (`0.00 px` step across the vertical seam).
         frame
             .child(bar)
-            .child(rune::rule(0.5, p.border))
             .child(panel.child(content))
     } else {
         frame.child(panel.child(content))
@@ -493,11 +493,11 @@ fn render_selected_panel(
     let bar_h = if hide_bar {
         0.0
     } else if pane == SessionPane::Bottom && compact_active {
-        crate::width::COMPACT_BOTTOM_BAR_H + 0.5
+        crate::width::COMPACT_BOTTOM_BAR_H
     } else if pane != SessionPane::Bottom && pane_size.0 <= 88.0 {
-        crate::width::COMPACT_SIDE_BAR_H + 0.5
+        crate::width::COMPACT_SIDE_BAR_H
     } else {
-        48.5
+        opencode_ui::style::HEADER_H
     };
     let side = host.side_untracked();
     let vctx = PanelViewCtx {

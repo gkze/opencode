@@ -655,10 +655,10 @@ pub(crate) fn prompt_cover() -> f32 {
 }
 
 /// Height of the linear top fade below the stationary session header (`session-identity-header.tsx:61-64`).
-pub(crate) const TOP_FADE_HEIGHT: f32 = 16.0;
+pub(crate) const TOP_FADE_HEIGHT: f32 = 36.0;
 
 /// Reserve `top` points above the scroll for the stationary session header,
-/// its 16 pt gradient (`session-identity-header.tsx:61-64`) and the scrollbar.
+/// its `TOP_FADE_HEIGHT` gradient, and the scrollbar.
 #[inline]
 pub fn timeline_scroll_with_top<S: TimelineHost>(s: &S, p: &Pal, id: &str, scroll: El, top: f32) -> El {
     let edge = s.knobs().get(&crate::knobs::COMPOSER_FADE);

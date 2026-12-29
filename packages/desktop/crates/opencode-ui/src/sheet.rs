@@ -10,10 +10,10 @@ use rune::{Curve, Drag, Easing, El, Phase, Spring, SpringPair, Transition, Tx, c
 use crate::palette::{Elevate as _, Pal};
 use crate::virtual_key::with_prefixed_key;
 
-/// The slide in (`transform 240ms`).
-pub const SLIDE_IN: f32 = 0.24;
-/// The slide out (`[data-closing] { transition-duration: 200ms }`).
-pub const SLIDE_OUT: f32 = 0.2;
+/// The slide-fade in (`260ms`).
+pub const SLIDE_IN: f32 = 0.26;
+/// The slide-fade out (`220ms`).
+pub const SLIDE_OUT: f32 = 0.22;
 
 const SLIDE: Easing = Easing::cubic(0.2, 0.8, 0.2, 1.0);
 const HANDLE_H: f32 = 28.0;
@@ -130,8 +130,12 @@ fn draggable_sheet_parts(p: &Pal, key: &str, leaving: bool, travel: f32, win_h: 
         .no_window_drag()
         .offset(0.0, if leaving { travel } else { drag.unwrap_or(0.0) })
         .offset_motion(Curve::tween(if leaving { SLIDE_OUT } else { SLIDE_IN }, SLIDE))
+        .opacity(if leaving { 0.0 } else { 1.0 - (drag.unwrap_or(0.0) / travel.max(1.0)) * 0.35 })
+        .opacity_motion(fade)
         .transition(Transition::asymmetric(
-            Transition::move_edge(rune::Edge::Bottom).springs(SpringPair::new(Spring::new(SLIDE_IN, 0.0), Spring::NONE)),
+            Transition::move_edge(rune::Edge::Bottom)
+                .combined(Transition::opacity())
+                .springs(SpringPair::new(Spring::new(SLIDE_IN, 0.0), Spring::NONE)),
             Transition::none(),
         ))
         .child(handle)

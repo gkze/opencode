@@ -7,7 +7,7 @@ use opencode_ui::popup::PopupHost;
 use opencode_ui::virtual_key::{with_prefixed_key, with_stack_key_parts};
 use opencode_ui::widgets;
 use rune::{Color, Direction, El, Shadow, TextStyle, Tx, col, el, icon, row, rule, text};
-use rune_kit::Switch;
+use rune_kit::{BySize, Kit, Switch, SwitchLook, SwitchMetrics};
 use rune_theme_opencode::icons as ic;
 
 use crate::host::SettingsHost;
@@ -141,10 +141,16 @@ pub(crate) fn open_external(host: &mut dyn SettingsHost, url: &str, tx: &mut Tx)
     host.open_external(url, tx);
 }
 
-/// Desktop's switch in a settings row (`switch.css`, compact, as the web draws it), with the 4 pt
-/// padding a row gives it, named by the row's `title` and described by `about`.
+/// Grok Build's monochrome pill switch (32 × 18 pt, solid ink when on), with the 4 pt padding a
+/// row gives it, named by the row's `title` and described by `about`.
 pub fn switch(p: &Pal, key: &str, on: bool) -> El {
-    Switch::new(on).web().build(&kit(p)).key(key).padding(4.0).labelled_by("title").described_by("about")
+    let mut k = Kit::clone(&kit(p));
+    let pill = SwitchMetrics { track_width: 32.0, track_height: 18.0, knob_width: 14.0, knob_height: 14.0, inset: 2.0 };
+    k.metrics.switch = Some(BySize { mini: pill, ..SwitchMetrics::NS_SWITCH });
+    k.metrics.switch_look = Some(SwitchLook { track_border: 1.0, track_border_on: Color::TRANSPARENT, ..SwitchLook::flat(&k) });
+    (k.c.layer_04, k.c.knob, k.c.knob_on) = (p.layer3, p.switch_thumb, p.bg_base);
+    let ink = if p.catppuccin_accents() { p.bg_accent } else { p.text };
+    Switch::new(on).flat().track_on_color(ink).build(&k).key(key).padding(4.0).labelled_by("title").described_by("about")
 }
 
 /// `--v2-elevation-button-neutral`: a drop and the 0.5px ring outside the button, and in dark the
