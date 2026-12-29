@@ -154,6 +154,7 @@ pub fn set_auto_check(enabled: bool) {
 }
 
 pub fn set_install_on_quit(enabled: bool) {
+    let enabled = enabled && !crate::fork::ENABLED;
     INSTALL_ON_QUIT_PREF.store(enabled, Ordering::Release);
     with_shared(|svc| svc.borrow_mut().set_install_on_quit(enabled));
 }
@@ -167,11 +168,17 @@ pub fn installs_on_quit() -> bool {
             .is_some()
 }
 
-pub fn supports_install_on_quit(s: &dyn UpdaterHost) -> bool {
+pub(crate) fn supports_install_on_quit_for(service: Option<&UpdaterService>) -> bool {
+    if crate::fork::ENABLED {
+        return false;
+    }
     cfg!(any(target_os = "macos", windows))
-        || s.updater()
-            .service_ref()
-            .is_some_and(|svc| svc.borrow().supports_install_on_quit())
+        || service.is_some_and(UpdaterService::supports_install_on_quit)
+}
+
+pub fn supports_install_on_quit(s: &dyn UpdaterHost) -> bool {
+    let service = s.updater().service_ref().map(|svc| svc.borrow());
+    supports_install_on_quit_for(service.as_deref())
 }
 
 pub fn handoff_quit() -> bool {
@@ -321,13 +328,12 @@ pub fn diagnostic_snapshot(s: &dyn UpdaterHost) -> DiagnosticSnapshot {
         suppressed,
         auto_check: crate::auto_check_enabled(),
         install_on_quit: crate::install_on_quit_enabled(),
-        supports_install_on_quit: cfg!(any(target_os = "macos", windows)),
+        supports_install_on_quit: supports_install_on_quit_for(None),
         custom_feed_configured: config::debug_feed().is_some(),
     };
     if let Some(service) = s.updater().service_ref() {
         let service = service.borrow();
-        snap.supports_install_on_quit =
-            cfg!(any(target_os = "macos", windows)) || service.supports_install_on_quit();
+        snap.supports_install_on_quit = supports_install_on_quit_for(Some(&service));
         let raw = service.snapshot();
         if !matches!(raw.state, View::Starting) {
             let view = view_state(&raw.state, raw, snap.supports_install_on_quit);
