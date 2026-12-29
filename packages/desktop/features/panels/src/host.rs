@@ -94,6 +94,11 @@ pub trait PanelsHost: opencode_kernel::AppEnv {
     fn panel_header_window_drag(&self) -> bool {
         false
     }
+    /// Leading inset reserved for macOS traffic lights + collapsed sidebar toggle when the side
+    /// panel is expanded full-screen while the left sidebar is collapsed.
+    fn expanded_leading_inset(&self) -> f32 {
+        0.0
+    }
     /// Live look-and-feel knobs (used for popover placement and motion).
     fn knobs(&self) -> &Knobs;
 
