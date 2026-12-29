@@ -10,7 +10,7 @@ use super::{
     ready, record_send_click, stop_from_click, stop_glyph_swap, stopping, submit_button,
     submit_ink,
 };
-use crate::palette::{Elevate as _, Pal};
+use crate::palette::Pal;
 use crate::user_parts::composer_pill_style;
 
 fn prompt_enter_key_hint() -> rune::EnterKeyHint {
@@ -58,10 +58,26 @@ fn apply_card_surface_in(
     } else {
         box_el
     };
-    underlay
-        .fill(composer_fill(p))
-        .elevate(p.raised)
-        .clip_soft(0.0)
+    let blur_active = opencode_ui::style::glass_blur_active(p);
+    let tint = composer_fill(p).alpha(if blur_active {
+        if p.dark { 0.58 } else { 0.68 }
+    } else {
+        0.94
+    });
+    let (rim_top, rim_bot) = opencode_ui::style::glass_rim(p);
+    let mut card = underlay
+        .fill(tint)
+        .border_gradient(1.0, rim_top, rim_bot)
+        .shadow(8.0, 24.0, Color::BLACK.alpha(if p.dark { 0.36 } else { 0.08 }))
+        .shadow(2.0, 6.0, Color::BLACK.alpha(if p.dark { 0.22 } else { 0.05 }))
+        .clip_soft(0.0);
+    if blur_active {
+        card = card.backdrop_blur(22.0);
+    }
+    if !p.dark && !p.forced {
+        card = card.box_shadow(rune::Shadow { y: 0.5, color: Color::WHITE.alpha(0.85), inset: true, ..rune::Shadow::default() });
+    }
+    card
 }
 
 #[inline(never)]

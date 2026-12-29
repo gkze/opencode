@@ -45,8 +45,8 @@ pub const TAB_PREVIEW_SURFACE: Knob = Knob::choice(
 /// `rune-knobs` tuning group for the session-tab hover preview card.
 pub const TAB_PREVIEW_KNOBS: Group = Group::new("Tab preview", "window", &[TAB_PREVIEW_SURFACE]);
 
-/// The hover before a card first shows (`TAB_PREVIEW_OPEN_DELAY_MS`).
-const OPEN_DELAY: f64 = 0.75;
+/// The hover before a card first shows (snappy 300 ms delay; warm streak stays immediate).
+const OPEN_DELAY: f64 = 0.30;
 /// After a card closes, the next tab's opens at once within this (`TAB_PREVIEW_SKIP_WINDOW_MS`).
 const SKIP_WINDOW: f64 = 0.5;
 const PREVIEW_WAKE_KEY: WakeKey = WakeKey::new(0x7461_6270_7265_7630);

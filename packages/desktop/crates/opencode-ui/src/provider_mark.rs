@@ -1,7 +1,7 @@
 //! A provider's mark beside its name (Manage models), as Desktop's `ProviderModelIcon`
 //! (`provider-group.tsx:23-47`).
 
-use rune::Icon;
+use rune::{Color, Icon};
 use rune_theme_opencode::provider_icons;
 
 /// The mark for the provider of a row `key` ("provider:model"). A provider with no mark of its
@@ -209,6 +209,39 @@ pub fn icon_for(provider_id: &str, canonical: Option<&str>, model_id: Option<&st
         .or_else(|| canonical.and_then(|c| c.strip_suffix("-token-plan")).and_then(lookup_icon))
         .or_else(|| lookup_icon(bare))
         .or_else(|| if gateway { None } else { model_id.and_then(downstream_maker).and_then(lookup_icon) })
+}
+
+/// Brand-matched Catppuccin hue for a provider or downstream model maker when a Catppuccin
+/// theme is active; returns `fallback` on neutral themes or forced-colors mode.
+/// `p.avatars` order: 0=peach, 1=yellow, 2=sky, 3=green, 4=red, 5=pink, 6=blue, 7=mauve.
+pub fn color_for(p: &crate::palette::Pal, provider: &str, model: Option<&str>, fallback: Color) -> Color {
+    if !p.catppuccin_accents() {
+        return fallback;
+    }
+    let maker = model.and_then(downstream_maker).unwrap_or_else(|| {
+        let id = provider.split(':').next().unwrap_or(provider);
+        id.strip_prefix("console-").unwrap_or(id)
+    });
+    match maker {
+        "anthropic" | "claude" | "claude-agent" => p.avatars[0].1,
+        "openai" | "nvidia" | "baseten" => p.avatars[3].1,
+        "google" | "google-vertex" | "google-vertex-anthropic" | "vertex" | "google-ai-plan" | "meta" | "azure" | "opencode" | "opencode-go" => p.avatars[6].1,
+        "deepseek" | "zhipuai" | "tencent" | "stepfun" => p.avatars[2].1,
+        "moonshotai" | "alibaba" | "openrouter" | "thinkingmachines" | "reflection" => p.avatars[7].1,
+        "mistral" | "amazon-bedrock" | "cloudflare-ai-gateway" | "cloudflare-workers-ai" | "groq" | "xiaomi" => {
+            if p.dark { p.avatars[1].1 } else { p.avatars[0].1 }
+        }
+        "minimax" | "meituan" => p.avatars[5].1,
+        "xai" | "vercel" | "github-copilot" => p.v2.border_focus,
+        other if !other.is_empty() => {
+            let mut h: u32 = 2166136261;
+            for b in other.bytes() {
+                h = (h ^ b as u32).wrapping_mul(16777619);
+            }
+            p.avatars[(h as usize) % 8].1
+        }
+        _ => fallback,
+    }
 }
 
 pub fn mark(key: &str) -> &'static Icon {

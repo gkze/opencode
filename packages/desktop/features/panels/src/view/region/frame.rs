@@ -3,7 +3,7 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::rc::Rc;
 
-use opencode_ui::palette::{Elevate as _, Pal};
+use opencode_ui::palette::Pal;
 use rune::{Anim, Curve, Easing, El, col, el};
 
 use super::super::{SIDE_SPRING, toggle_in_strip, toggle_in_strip_when_open};
@@ -53,10 +53,10 @@ const OPEN_FADE: Anim = Anim::new(Curve::tween(
         [1.0, 1.0],
     ]),
 ));
-/// How far the open side card's elevation shows past the side region's start edge.
-const SIDE_BLEED: f32 = 4.0;
-/// Corner radius of the raised side card and its fade scrim.
-const CARD_RADIUS: f32 = 10.0;
+/// Flush side panel needs no outer shadow bleed past its start edge.
+const SIDE_BLEED: f32 = 0.0;
+/// Corner radius of the side panel (`0 pt` flush shell).
+const CARD_RADIUS: f32 = opencode_ui::style::CARD_RADIUS;
 
 pub(super) struct SideFramePrep {
     pub on_session: bool,
@@ -125,7 +125,7 @@ pub(super) fn prepare_side_frame(
         SlotPhase::Resting(_) => follow_sidebar,
         SlotPhase::Dragging => false,
     };
-    let col_bottom = 8.0 + chrome.foot;
+    let col_bottom = chrome.foot;
     let top = chrome.top;
     let layer_top = if scale > 0.0 {
         ((main_top * scale + 0.5).floor() + ((top - main_top) * scale + 0.5).floor()) / scale
@@ -610,11 +610,7 @@ pub(super) fn finish_story_card(
 
 #[inline(never)]
 fn card_frame(p: &Pal) -> El {
-    col()
-        .w_full()
-        .radius(CARD_RADIUS)
-        .fill(p.bg_base)
-        .elevate(p.raised)
+    col().w_full().fill(p.bg_base).border_sides([0.0, 0.0, 0.0, 1.0], p.border_muted).border_layout()
 }
 
 pub(super) fn side_bottom_corners(

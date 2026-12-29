@@ -420,7 +420,7 @@ fn dialog_inner(s: &dyn ConnectHost, p: &Pal, win: [f32; 2], hooks: &DialogHooks
                 .focus_inset(p),
             pick_id,
         )
-        .child(el().mt(2.0).child(ui::provider_mark(&id, p.icon)))
+        .child(el().mt(2.0).child(ui::provider_mark_for(p, &id, p.icon)))
         .child(label_col);
         let card = if models.is_empty() && idx == 0 {
             card.autofocus()

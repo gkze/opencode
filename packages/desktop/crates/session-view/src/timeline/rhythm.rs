@@ -30,12 +30,12 @@ use crate::turns::{self, Block};
 
 /// The small gap: between rows of activity in a reply, or a run of session events
 /// (`--timeline-gap-s`).
-pub const S: f32 = 16.0;
+pub const S: f32 = 14.0;
 /// The medium gap: between the agent's words and its activity (`--timeline-gap-m`).
-pub const M: f32 = 20.0;
+pub const M: f32 = 18.0;
 /// The large gap: around each thing the user did, and wherever a block starts
 /// (`--timeline-gap-l`).
-pub const L: f32 = 32.0;
+pub const L: f32 = 28.0;
 /// The prompt owns this part of the gap whether Working or the first reply follows it
 /// (packages/app/src/session/timeline/message-timeline.tsx, StatusLane). Keep it on
 /// one growth track: a folding tail can shed it faster than streaming text opens.
@@ -47,7 +47,7 @@ pub(super) const PROMPT_LEAD: f32 = L - M;
 pub enum PromptLead { None, Present, Retiring }
 
 /// A notice's room over it where nothing here spaces it (under a divider or a footer).
-pub const NOTICE_PT: f32 = 12.0;
+pub const NOTICE_PT: f32 = 10.0;
 
 /// Who a row is (`TimelineBlock`); `None` spaces itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

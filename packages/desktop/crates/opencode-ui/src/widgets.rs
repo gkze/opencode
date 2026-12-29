@@ -148,6 +148,11 @@ pub fn provider_mark(id: &str, color: Color) -> El {
     }
 }
 
+/// [`provider_mark`] tinted with the provider's brand-matched Catppuccin hue on Catppuccin themes.
+pub fn provider_mark_for(p: &Pal, id: &str, fallback: Color) -> El {
+    provider_mark(id, crate::provider_mark::color_for(p, id, None, fallback))
+}
+
 /// `--v2-elevation-overlay` on a dialog surface.
 pub fn overlay(p: &Pal, e: El) -> El {
     e.elevate(p.overlay)
@@ -206,8 +211,24 @@ pub enum DialogKind { Form, List }
 
 pub fn dialog_card(p: &Pal, kind: DialogKind) -> El {
     let fill = match kind { DialogKind::Form => p.layer1, DialogKind::List => p.bg_base };
-    col().role("dialog").radius(12.0).fill(fill).elevate(p.overlay)
-        .motion(rune::Spring::NONE)
+    let blur_active = crate::style::glass_blur_active(p);
+    let tint = fill.alpha(if blur_active { if p.dark { 0.80 } else { 0.86 } } else { 1.0 });
+    let (rim_top, rim_bot) = crate::style::glass_rim(p);
+    let mut card = col()
+        .role("dialog")
+        .radius(12.0)
+        .fill(tint)
+        .border_gradient(1.0, rim_top, rim_bot)
+        .elevate(p.overlay)
+        .clip_soft(0.0)
+        .motion(rune::Spring::NONE);
+    if blur_active {
+        card = card.backdrop_blur(22.0);
+    }
+    if !p.dark && !p.forced {
+        card = card.box_shadow(Shadow { y: 0.5, color: Color::WHITE.alpha(0.80), inset: true, ..Shadow::default() });
+    }
+    card
 }
 
 /// Keep danger buttons quiet at rest, as in packages/ui/src/actions/button/button.css.
@@ -223,7 +244,7 @@ pub fn danger_surface(p: &Pal, button: El) -> El {
 /// lay `--submit-hover` and `overlay-contrast-pressed` over it. Without anything to send it
 /// is disabled: the same button at 40% (`submit.css:74-80`), with no hover.
 pub fn submit_button(p: &Pal, live: bool) -> El {
-    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(6.0).center(), p, live)
+    submit_surface(el().key("submit").role("button").size(28.0, 28.0).radius(999.0).center(), p, live)
 }
 
 /// Foreground ink for [`submit_button`] / [`submit_surface`] against `surface`: blends to 40%
