@@ -211,7 +211,8 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
     let (has_pills, plugin_pills) =
         regions::probe_pills(s, id, displayed.is_some() && !child && !location_missing);
     let content_prefix = if page_key == "conversation" { "conversation-content-" } else { "session-content-" };
-    let timeline_area_inputs = (page_key, header_target, timeline_area_base, has_pills);
+    let composer_h = rune::memo::layout_with("composer-dock", |r| r[3]).unwrap_or(112.0).max(0.0);
+    let timeline_area_inputs = (page_key, header_target, timeline_area_base, has_pills, composer_h.to_bits());
     let timeline = with_prefixed_key(content_prefix, header_target, |content_key| {
         rune::region_with(content_key, timeline_area_inputs, || {
             let area = match displayed {
@@ -234,14 +235,14 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
                                 web_gen,
                                 device_scale,
                                 shown_extras,
-                                (has_pills, timeline_pose),
+                                (has_pills, timeline_pose, composer_h.to_bits()),
                                 (loading, opening_err),
                                 session_chrome_id,
                                 children_stamp,
                                 (catalog_stamp, mention_found_stamp),
                             ),
                         );
-                        let lane = session_view::jump::lane(has_pills);
+                        let lane = session_view::jump::lane(has_pills) + composer_h;
                         let top = if with_header { session_view::style::HEADER_H } else { 0.0 };
                         let scroll_fade = crate::shell::perf::spans::record_opt(
                             perf_spans.as_ref(),
@@ -311,7 +312,7 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
         let jump_controls = regions::mount_jump_controls(
             s,
             p,
-            regions::JumpMount { id, shown, child, location_missing, has_pills, plugin_pills, env: frame_env },
+            regions::JumpMount { id, shown, child, location_missing, has_pills, plugin_pills, bottom_inset: composer_h, env: frame_env },
         );
         content = content.child(jump_controls);
         if allow_bar_hover {
@@ -330,13 +331,24 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
     );
     // Keep the header first in Tab order and above the independently cached timeline.
     let header_overlay = with_header.then(|| {
+        let card_r = opencode_ui::style::CARD_RADIUS;
+        let bg = p.bg_base;
+        let blur_active = opencode_ui::style::glass_blur_active(p);
+        let header_stops = if blur_active {
+            [(0.0, bg.alpha(0.94)), (0.55, bg.alpha(0.76)), (1.0, bg.alpha(0.48))]
+        } else {
+            [(0.0, bg.alpha(0.98)), (0.55, bg.alpha(0.86)), (1.0, bg.alpha(0.68))]
+        };
         let mut wrap = col()
             .key("session-header-overlay")
             .pin(Some(0.0), Some(0.0), Some(0.0), None)
             .h(session_view::style::HEADER_H)
             .paint_order(1)
-            .corners([10.0, 10.0, 0.0, 0.0])
-            .fill(p.bg_base);
+            .corners([card_r, card_r, 0.0, 0.0])
+            .linear_gradient(std::f32::consts::PI, header_stops);
+        if blur_active {
+            wrap = wrap.backdrop_blur(18.0);
+        }
         if allow_bar_hover && let Some(shown) = displayed {
             wrap = with_prefixed_key("scroll-", shown, |scroll_key| wrap.scroll_bar_hover(scroll_key));
         }
@@ -390,6 +402,7 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
         let composer_hash = composer_dock_hash(s, p, composer_surfaces_ver, Some((id, session_chrome_id)));
         composer_dock_with(s, p, composer_hash)
     };
+    let composer_overlay = col().key("composer-overlay").pin(Some(0.0), None, Some(0.0), Some(0.0)).paint_order(2).child(dock);
     // Unconditional `.shrink().min_h(0.0)` keeps the flex spine above `scroll-{id}` definite under
     // Flexbox §4.5 so Rune's bounded `CommitKind::Remount` validates 100% of timeline scrollports.
     let page = col()
@@ -409,7 +422,7 @@ pub(super) fn session_body(s: &App, p: &Pal, id: &str, page_key: &'static str, w
         })
         .children(narrow_find)
         .child(timeline_stack)
-        .child(dock);
+        .child(composer_overlay);
     if *s.diag.debug {
         col()
             .key("session-debug-wrap")

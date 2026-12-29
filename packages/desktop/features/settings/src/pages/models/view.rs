@@ -454,7 +454,7 @@ fn console_section<H: ModelsHost>(
     searching: bool,
 ) -> El {
     let trigger = section_header_trigger::<H>(
-        p, "trigger", CONSOLE_GROUP_KEY.to_owned(), widgets::provider_mark("opencode", p.icon),
+        p, "trigger", CONSOLE_GROUP_KEY.to_owned(), widgets::provider_mark_for(p, "opencode", p.icon),
         t!("provider.connect.opencode.name").to_owned(), Some(&cg.workspace), open, searching,
     );
     let rail_and_cards = open.then(|| {
@@ -513,7 +513,7 @@ fn console_provider_card<H: ModelsHost>(
 fn console_provider_trigger_face(p: &Pal, provider: &str, name: &str, open: bool) -> El {
     with_prefixed_key("settings-models-trigger-", provider, |k| row().key(k)).role("button").label(name.to_owned()).expanded(open)
         .grow(1.0).shrink().min_w(0.0).min_h(48.0).px(16.0).py(12.0).gap(8.0).center_y().radius(8.0).focus_inset(p)
-        .child(widgets::provider_mark(provider, p.icon))
+        .child(widgets::provider_mark_for(p, provider, p.icon))
         .child(text(name.to_owned()).font(NAME).color(p.text).truncate().shrink().min_w(0.0))
         .child(opencode_ui::style::turn_icon(icon(&ic::CHEVRON_DOWN, 14.0).color(p.icon_muted), if open { 0.0 } else { -std::f32::consts::FRAC_PI_2 }).mirror_in_rtl())
 }
@@ -645,7 +645,7 @@ fn build_group<H: ModelsHost>(
 ) -> El {
     let provider_id = models.first().map_or(category, |m| m.provider());
     let name = group_display_name(category, models, free);
-    let trigger = section_header_trigger::<H>(p, &provider_trigger_key(category), category.to_owned(), widgets::provider_mark(provider_id, p.icon), name, None, open, searching);
+    let trigger = section_header_trigger::<H>(p, &provider_trigger_key(category), category.to_owned(), widgets::provider_mark_for(p, provider_id, p.icon), name, None, open, searching);
     let dots = provider_visibility_menu::<H>(p, anchor, provider_id, free, menu_open);
     let rows = open.then(|| models.iter().map(|m| model_row::<H>(host, p, m)).collect());
     group_frame(p, trigger, dots, rows)

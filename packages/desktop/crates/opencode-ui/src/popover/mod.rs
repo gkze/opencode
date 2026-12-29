@@ -182,21 +182,19 @@ fn surface_inner<S: 'static>(p: &Pal, look: Look, key: String, label: String) ->
 
 fn surface_shell(p: &Pal, look: Look, key: String, label: String) -> El {
     let base = col()
-        .key(key)
-        .role("menu")
-        .label(label)
-        .radius(look.radius())
-        .clip_soft(0.0)
-        .transition(Transition::none())
+        .key(key).role("menu").label(label).radius(look.radius()).clip_soft(0.0).transition(Transition::none())
         // Its height and rows follow a filter in the keystroke, and what it holds comes and goes
         // with it, in commits that play its entrance or exit.
         .motion(rune::Spring::NONE)
         .instant_changes();
     if crate::glass::is_active() {
-        crate::glass::apply(base, crate::glass::popover_tier())
-    } else {
-        base.fill(p.layer1).elevate(p.floating)
+        return crate::glass::apply(base, crate::glass::popover_tier());
     }
+    let blur_active = crate::style::glass_blur_active(p);
+    let tint = p.layer1.alpha(if blur_active { if p.dark { 0.82 } else { 0.88 } } else { 1.0 });
+    let (rim_top, rim_bot) = crate::style::glass_rim(p);
+    let s = base.fill(tint).border_gradient(0.5, rim_top, rim_bot).elevate(p.floating);
+    if blur_active { s.backdrop_blur(18.0) } else { s }
 }
 
 /// Puts `surface` on `side` of the element keyed `anchor`, `gap` away. It flips when it doesn't

@@ -42,11 +42,11 @@ const DRAG_STEP_PX: f32 = 4.0;
 const MOVE_EPSILON: f32 = 0.25;
 
 /// The edge of the panel the sidebar sits on (`sidebarSide`): the inline start (left in a
-/// left-to-right layout) or the inline end.
+/// left-to-right layout) or the inline end (right, default matching Grok Build).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Side {
-    #[default]
     Start,
+    #[default]
     End,
 }
 
@@ -59,7 +59,7 @@ impl Side {
     }
 
     pub fn parse(name: &str) -> Side {
-        if name == "end" { Side::End } else { Side::Start }
+        if name == "start" { Side::Start } else { Side::End }
     }
 }
 
@@ -154,7 +154,7 @@ impl Default for PanelSidebar {
             review_opened: true,
             files_tree_shown: false,
             width: None,
-            side: Side::Start,
+            side: Side::End,
             narrow_pane: NarrowPane::Main,
             drag: Cell::new(SplitDragState::Idle),
             drag_was: Cell::new(None),
@@ -437,10 +437,19 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
             // Only pointer right-clicks open the sidebar-position menu on the sidebar body;
             // keyboard `Shift+F10` inside the sidebar (such as the filter field) keeps its own menu
             // (`packages/session-ui/src/v2/components/session-file-panel-v2.tsx:35,96`, `opencode#66372`).
+            let slide_dx = if at == Side::End { 24.0 } else { -24.0 };
+            let drawer_tr = if opencode_ui::style::settled_software() {
+                rune::Transition::none()
+            } else {
+                rune::Transition::offset(slide_dx, 0.0)
+                    .combined(rune::Transition::opacity())
+                    .springs(rune::SpringPair::new(crate::panels::view::SIDE_SPRING, rune::Spring::new(0.22, 0.0)))
+            };
             let base = with_stack_key_parts(&[id, "-sidebar"], |k| col().key(k))
                 .h_full()
                 .fill(pal.bg_base)
                 .clip_soft(0.0)
+                .transition(drawer_tr)
                 .on_secondary_press({
                     let ck = custom_key.clone();
                     move |s: &mut App, at: PointerPress, tx: &mut Tx| {
@@ -486,7 +495,7 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
             .w_full()
             .grow(1.0)
             .min_h(0.0)
-            .corners([0.0, 0.0, 10.0, 10.0])
+            .corners([0.0, 0.0, opencode_ui::style::CARD_RADIUS, opencode_ui::style::CARD_RADIUS])
             .fill(pal.bg_base)
             .child(body)
             .child(

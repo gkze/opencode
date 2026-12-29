@@ -7,7 +7,7 @@ use opencode_i18n::t;
 
 /// The peek's edge zone starts this far below the sidebar's top, clear of the traffic lights
 /// and the toggle (`sidebar-peek.ts`); the corridor reaches this far past the sidebar.
-const EDGE_TOP: f32 = 56.0;
+const EDGE_TOP: f32 = opencode_ui::style::HEADER_H + opencode_ui::style::HEADER_INSET;
 const CORRIDOR: f32 = 15.0;
 
 /// How far in from the window's start the pointer must be for the sidebar to peek. Desktop's
@@ -15,9 +15,9 @@ const CORRIDOR: f32 = 15.0;
 const PEEK_EDGE: f32 = 6.0;
 /// How long the pointer rests there first (Desktop's 40 ms).
 pub const PEEK_DELAY: f32 = 0.08;
-/// The slide in's and the slide out's springs, with no bounce (Desktop's 0.18 s both ways).
-pub const PEEK_IN: f32 = 0.18;
-pub const PEEK_OUT: f32 = 0.13;
+/// The slide in's and the slide out's springs, with no bounce (matched to the unified 240/200 ms curve).
+pub const PEEK_IN: f32 = 0.24;
+pub const PEEK_OUT: f32 = 0.20;
 /// The shadow along the peek's end edge: its strength, and the soft layer's blur.
 pub const PEEK_SHADOW: f32 = 1.8;
 pub const PEEK_SHADOW_BLUR: f32 = 28.0;

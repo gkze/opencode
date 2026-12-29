@@ -127,6 +127,17 @@ pub struct Pal {
 }
 
 impl Pal {
+    /// Whether the active theme takes Catppuccin's brand accents: a bundled flavour, or a custom
+    /// theme whose file is named for it. Never in forced colours, which own every ink.
+    pub fn catppuccin_accents(&self) -> bool {
+        !self.forced && self.theme != 0 && crate::themes::all().get(self.theme).is_some_and(|i| i.id.contains("catppuccin"))
+    }
+
+    /// The new-session wordmark's opacity: Catppuccin's soft inks all but vanish at the usual 16%.
+    pub fn wordmark_alpha(&self) -> f32 {
+        if self.catppuccin_accents() { 0.7 } else { 0.16 }
+    }
+
     /// `box-shadow: 0 0 0 0.5px c`, the hairline of Desktop's elevations: just outside the box,
     /// at its fractional width, as Chromium draws a box-shadow. A `border` snaps to whole device
     /// pixels instead, as a CSS border does.
@@ -735,7 +746,7 @@ pub fn pal(dark: bool) -> Arc<Pal> {
 }
 
 /// The one rune-kit Kit, for markdown, code, diffs and the odometer: OpenCode's kit, its
-/// colours taken from `p` in a chosen theme so it follows the theme (the default keeps it as is).
+/// colours taken from `p` so it follows the theme.
 /// Cached per theme generation and released when themes reload or unload.
 pub fn kit(p: &Pal) -> Arc<Kit> {
     let srgb = rune::theme::blends_srgb();
@@ -760,9 +771,6 @@ fn kit_from(p: &Pal) -> Kit {
     // The kit's controls ring in the app's `border-focus` (`assets/theme.json`), the same as
     // `crate::focus`, in the default theme too.
     k.c.border_focus = p.v2.border_focus;
-    if p.theme == 0 && !crate::glass::is_active() {
-        return k;
-    }
     let c = &mut k.c;
     (c.page, c.bg_base, c.bg_deep, c.layer_01, c.layer_02, c.layer_03, c.layer_04) = (p.bg_deep, p.bg_base, p.bg_deep, p.layer1, p.layer2, p.layer3, p.q.layer4);
     (c.bg_contrast, c.bg_accent, c.bg_button_neutral, c.bg_icon_button_contrast) = (p.contrast, p.bg_accent, p.q.neutral, p.q.submit);

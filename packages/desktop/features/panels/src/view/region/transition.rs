@@ -68,10 +68,10 @@ pub(super) struct ResolvedTransition {
     pub follow_slot: bool,
 }
 
-/// Bottom pin inset of `side-column`.
+/// Bottom pin inset of `side-column`: flush with the panel's bottom edge.
 #[inline]
 pub(super) fn col_bottom(foot: f32) -> f32 {
-    8.0 + foot
+    foot
 }
 
 fn last_snapshot(state: SideTransition) -> Option<OpenSnapshot> {
