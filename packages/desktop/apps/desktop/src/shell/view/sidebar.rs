@@ -33,9 +33,9 @@ pub(super) use peek_chrome::{collapsed_width, sidebar_toggle, toggle_button};
 pub const SIDEBAR_W: f32 = 240.0;
 pub const SIDEBAR_MIN: f32 = 136.0;
 pub const SIDEBAR_MAX: f32 = 640.0;
-/// The sidebar's start and end padding (`--sidebar-inset-start`, `--sidebar-inset-end`).
+/// The sidebar's start and end padding (`11 pt` symmetric in flush shell).
 pub(crate) const INSET_START: f32 = 11.0;
-pub(crate) const INSET_END: f32 = 3.0;
+pub(crate) const INSET_END: f32 = 11.0;
 /// The sidebars' shared spring, "smooth" (`panel-motion.ts`).
 pub(super) const SIDEBAR_SPRING: Spring = crate::panels::view::SIDE_SPRING;
 /// Under Reduce Motion a peek fades in place (`0.15s`).
@@ -48,6 +48,7 @@ pub(super) const FADE_FLOOR: f32 = 0.5;
 /// keyboard focus (`titlebar.tsx` SidebarAction, `recently-closed-tabs-menu.tsx`).
 pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, keys: Vec<String>, pressed: bool) -> El {
     let ink = if pressed { p.text } else { p.faint };
+    let (icon_ink, icon_hover) = if key == "new" && p.catppuccin_accents() { (p.v2.icon_accent, p.v2.icon_accent_hover) } else { (ink, p.text) };
     // `text-[13px] leading-[var(--line-height-compact)]` (no negative tracking), fading out where it doesn't fit.
     let font = TextStyle::new(13.0, 440.0).lh(16.0);
     let name = || section_head::fade(text(label).font(font).color(ink).group_color(p.text), font);
@@ -65,7 +66,7 @@ pub(super) fn action_row(p: &Pal, key: &str, glyph: &'static Icon, label: &str, 
         .hover_group_focus()
         .hover(if pressed { Color::TRANSPARENT } else { p.hover })
         .press(if pressed { Color::TRANSPARENT } else { p.pressed })
-        .child(icon(glyph, 16.0).color(ink).group_color(p.text));
+        .child(icon(glyph, 16.0).color(icon_ink).group_color(icon_hover));
     let r = if pressed { r.fill(p.pressed) } else { r };
     if keys.is_empty() {
         return r.child(name());
@@ -150,7 +151,7 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     let (dim_opacity, dim_fade): (f32, rune::Anim) = if peek_shown || reduced {
         (0.0, INSTANT)
     } else {
-        (if open { 0.0 } else { 1.0 - FADE_FLOOR }, rune::Anim::new(rune::Curve::tween(0.22, rune::Easing::EASE_OUT)))
+        (if open { 0.0 } else { 1.0 - FADE_FLOOR }, rune::Anim::new(rune::Curve::tween(0.26, rune::Easing::EASE_OUT)))
     };
     let row_h = chrome().row_h;
     let body = contents_region(s, p, chrome().top() - row_h, peek_shown);
@@ -219,8 +220,8 @@ pub(crate) fn sidebar(s: &App, p: &Pal) -> El {
     }
 }
 
-/// How far the aside reaches past the sidebar into the gap before the panel (`--shell-inline-inset`).
-pub(crate) const GAP_ROOM: f32 = 8.0;
+/// How far the aside reaches past the sidebar into the gap before the panel (`0 pt` in flush shell).
+pub(crate) const GAP_ROOM: f32 = 0.0;
 
 /// Per-window layout bindings for the docked spring and 1:1 sidebar resize.
 pub(crate) struct SidebarLive {
@@ -372,7 +373,7 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
             col()
                 .key("sidebar-actions")
                 .w_full()
-                .gap(3.0)
+                .gap(1.0)
                 .children(actions(p, home, automations_open, s.search_label()))
         })
     });
@@ -380,18 +381,15 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
     let has_native_header = chrome.sidebar_header();
     let header_standalone = !has_native_header && !header_slots.is_empty();
     let mut header_slots_iter = Some(header_slots);
-    col()
-        .key("sidebar-contents")
+    let pad_end = if peek_shown { INSET_END + GAP_ROOM } else { INSET_END };
+    let body = col()
+        .key("sidebar-body")
         .w_full()
         .grow(1.0)
         .min_h(0.0)
-        .pt(top)
         .pl(INSET_START)
-        .pr(if peek_shown { INSET_END + GAP_ROOM } else { INSET_END })
+        .pr(pad_end)
         .pb(10.0)
-        // Shares the session header's 48px centre line with the traffic lights; drags the window.
-        // A titlebar row above holds the toggle instead (`titlebar.tsx` on Windows).
-        .children(has_native_header.then(|| native_header(s, p, chrome.lights_end, header_slots_iter.take().unwrap_or_default())))
         .children(header_standalone.then(|| {
             row()
                 .key("plugin-sidebar-header")
@@ -422,7 +420,16 @@ fn contents(s: &App, p: &Pal, top: f32, peek_shown: bool, inputs: impl std::hash
                 col().key("plugin-sidebar-footer").w_full().mt(10.0).max_h(240.0).shrink().min_h(0.0).child(scroll)
             })
         })
-        .children(crate::plugin_host::sidebar_items(s, p))
+        .children(crate::plugin_host::sidebar_items(s, p));
+    col()
+        .key("sidebar-contents")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .pt(top)
+        // Shares the session header's 42pt centre line with the traffic lights; drags the window.
+        .children(has_native_header.then(|| native_header(s, p, chrome.lights_end, header_slots_iter.take().unwrap_or_default())))
+        .child(body)
 }
 
 /// Plugin `sidebar.section` slots, placed below the navigation actions and above `NAV_GAP` in
@@ -441,7 +448,15 @@ fn native_header(
     header_slots: Vec<El>,
 ) -> El {
     let build_row = |slots: Option<Vec<El>>| {
-        let bar = row().w_full().h(48.0).mb(2.0).gap(8.0).center_y().window_drag_thresholded()
+        let bar = row()
+            .w_full()
+            .h(opencode_ui::style::HEADER_H)
+            .pl(INSET_START)
+            .pr(INSET_END)
+            .mb(4.0)
+            .gap(8.0)
+            .center_y()
+            .window_drag_thresholded()
             .child(el().key("lights").w((lights_end - INSET_START).max(0.0)).h(28.0));
         #[cfg(not(target_arch = "wasm32"))]
         let bar = bar.children(cfg!(target_os = "linux").then(|| crate::app_menu::button(s, p).ml(-2.0)));
@@ -537,8 +552,8 @@ pub(super) fn resize_handle(s: &App, w: f32) -> El {
         _ => w,
     };
     el().key("sidebar-resize")
-        // Below a titlebar row, which moves the window instead.
-        .absolute(anchor_w, chrome().row_h)
+        // Below a titlebar row, which moves the window instead; centered on the flush divider.
+        .absolute((anchor_w - 4.0).max(0.0), chrome().row_h)
         .w(8.0)
         .h_full()
         .cursor(Cursor::ResizeColumn)

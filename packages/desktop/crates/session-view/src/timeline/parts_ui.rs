@@ -24,16 +24,18 @@ pub(super) fn user_bubble_shell(
     glow: f32,
 ) -> BubbleChrome {
     let (top, end) = (
-        if above { 4.0 } else { 10.0 },
-        if below { 4.0 } else { 10.0 },
+        if above { 4.0 } else { 8.0 },
+        if below { 4.0 } else { 8.0 },
     );
-    let fill = if pending { p.layer1 } else { crate::palette::token(p.dark, "user-bubble").unwrap_or(p.layer2) };
+    let resting = if p.dark { p.layer1 } else { p.layer2 };
+    let fill = if pending { p.layer1 } else { crate::palette::token(p.dark, "user-bubble").unwrap_or(resting) };
     let mut bubble = col()
         .key("bubble")
         .px(12.0)
         .pt(8.0)
-        .corners([10.0, top, end, 10.0])
+        .corners([8.0, top, end, 8.0])
         .fill(fill)
+        .border(1.0, p.border)
         .hover_group_focus();
         // The bubble stays in the timeline's direction, so its tightened corners always face the
         // timeline's outer wall; its lines read their own way inside it (`dir_by_paragraph`).
@@ -45,7 +47,7 @@ pub(super) fn user_bubble_shell(
                 .absolute(0.0, 0.0)
                 .w_full()
                 .h_full()
-                .corners([10.0, top, end, 10.0])
+                .corners([8.0, top, end, 8.0])
                 .fill(lift.alpha(0.1))
                 .opacity(glow)
                 .opacity_motion(INSTANT),
@@ -220,8 +222,13 @@ pub(super) fn prompt_footer(
     } else {
         items.group_opacity(0.0, 1.0)
     };
-    // Center the controls in the existing gap, clipping button fills at the next file card.
-    let room = if compact { rhythm::S } else { rhythm::L };
+    // Center the controls in the existing gap above the next row's opaque trigger box.
+    const _: () = assert!(rhythm::L - rhythm::LINE_INSET >= crate::working::COPY);
+    let room = if compact {
+        rhythm::S.max(crate::working::COPY + 2.0)
+    } else {
+        (rhythm::L - rhythm::LINE_INSET).max(crate::working::COPY)
+    };
     Some(
         row()
             .key("prompt-footer")
