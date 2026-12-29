@@ -24,6 +24,25 @@ use serde_json::{Map, Value};
 /// Desktop's id for its default theme.
 pub const DEFAULT: &str = "oc-2";
 
+/// Whether theme `id` paints dark or light whatever the colour scheme says (`themeAppearanceMode`
+/// in `packages/ui/src/theme/appearance.ts`); `None` for a theme that follows the scheme.
+pub fn locked_dark(id: &str) -> Option<bool> {
+    match id {
+        "catppuccin-latte" => Some(false),
+        "catppuccin-macchiato" | "catppuccin-mocha" => Some(true),
+        _ => None,
+    }
+}
+
+/// The id to use for a saved `id`: Desktop's single `catppuccin` theme is now one per flavour.
+pub fn migrated_id(id: &str, light: bool) -> &str {
+    match (id, light) {
+        ("catppuccin", true) => "catppuccin-latte",
+        ("catppuccin", false) => "catppuccin-mocha",
+        _ => id,
+    }
+}
+
 macro_rules! split_fn {
     ($(#[$meta:meta])* $vis:vis fn $name:ident ($($arg:ident : $ty:ty),*) $(-> $ret:ty)? => $imp:ident) => {
         $(#[$meta])*
