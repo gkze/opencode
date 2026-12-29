@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use opencode_code_view::diff::view::{MAX_WHOLE_ROWS, row_base_height, row_count, row_key_into};
 use opencode_code_view::notes::LineRange;
-use opencode_code_view::{DiffDocState, EDGE_FADE, LINE_H};
+use opencode_code_view::{DiffDocState, EDGE_FADE, line_h};
 use opencode_ui::focus::FocusExt;
 use opencode_ui::palette::Pal;
 use opencode_ui::style::{UI_MED, UI_SMALL};
@@ -326,8 +326,8 @@ pub(super) fn estimate_flat_row(
                 let doc = narrow_doc(sr, path, open_idx)?;
                 Some(row_base_height(doc, row_idx))
             })
-            .unwrap_or(LINE_H),
-        None => LINE_H,
+            .unwrap_or_else(line_h),
+        None => line_h(),
     }
 }
 

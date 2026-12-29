@@ -24,6 +24,8 @@ pub mod search;
 pub mod shell;
 pub mod stored;
 pub mod types;
+mod typography;
+pub use typography::Typography;
 
 use std::collections::BTreeMap;
 
@@ -90,8 +92,9 @@ pub struct Settings {
     pub ui_font_name: String,
     pub code_font_name: String,
     pub terminal_font_name: String,
-    /// Desktop's base UI font size in px (`appearance.fontSize`, default 14, clamped 10..=24).
+    /// Prose font size in px for messages and the composer (`appearance.fontSize`, default 14, clamped 10..=24).
     pub font_size: u16,
+    pub typography: Typography,
     /// Rune records the last minute of frames for ⌘⇧⌥R (`glitch`); off by default.
     pub record_glitches: bool,
     /// One side panel open state for every session tab instead of one per tab (`general.sharedSidePanel`, #64950).
@@ -217,6 +220,7 @@ impl Default for Settings {
             code_font_name: String::new(),
             terminal_font_name: String::new(),
             font_size: FONT_SIZE_DEFAULT,
+            typography: Typography::default(),
             record_glitches: false,
             shared_side_panel: false,
             smooth_timeline: None,
@@ -320,6 +324,7 @@ impl Settings {
         m.insert("codeFont".into(), json!(if self.code_font_name.is_empty() { CODE_FONTS[self.code_font.min(CODE_FONTS.len() - 1)].name } else { self.code_font_name.as_str() }));
         m.insert("terminalFontName".into(), json!(self.terminal_font_name));
         m.insert("fontSize".into(), json!(self.font_size.clamp(FONT_SIZE_MIN, FONT_SIZE_MAX)));
+        self.typography.write(&mut m);
         m.insert("developer".into(), json!({ "rewind": self.record_glitches }));
         m.insert("sharedSidePanel".into(), json!(self.shared_side_panel));
         m.insert("terminal".into(), json!({ "optionAsMeta": self.terminal_option_meta, "marks": self.terminal_marks, "leaderKey": self.terminal_leader_key }));
@@ -377,6 +382,7 @@ impl Settings {
                 .or_else(|| v["appearance"]["fontSize"].as_f64())
                 .filter(|n| n.is_finite())
                 .map_or(FONT_SIZE_DEFAULT, clamp_font_size),
+            typography: Typography::from_json(&v),
             record_glitches: v["developer"]["rewind"].as_bool().unwrap_or(d.record_glitches),
             shared_side_panel: v["sharedSidePanel"].as_bool().unwrap_or(false),
             smooth_timeline: v["smoothTimelineV2"].as_bool(),

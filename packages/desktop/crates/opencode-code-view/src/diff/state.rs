@@ -17,7 +17,7 @@ use rune_kit::diff::{
 pub use super::highlight::ACTIVE_FULL_TEXT_BYTES;
 use super::highlight::{DiffSyntax, DiffSyntaxData, MAX_FULL_TEXT_BYTES, empty_shared_files};
 pub use crate::prepared::PreparedDiffDoc;
-use crate::{GAP_H, HEADER_H, KeyMatch, LINE_H, NOTE_H, RowHeights, drop_off_ui};
+use crate::{GAP_H, HEADER_H, KeyMatch, NOTE_H, RowHeights, drop_off_ui};
 
 /// Review's "Show all lines" / "Hide non-diff lines" toggle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -413,7 +413,7 @@ impl DiffDocState {
             Some(DiffRowKind::FileHeader) => HEADER_H,
             Some(DiffRowKind::FileNote) => NOTE_H,
             Some(DiffRowKind::Gap(_)) => GAP_H,
-            _ => LINE_H,
+            _ => crate::line_h(),
         }).sum()
     }
 
