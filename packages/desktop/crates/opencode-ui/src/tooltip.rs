@@ -4,8 +4,9 @@
 //!   (16 pt) line-height on 11 pt medium tabular text.
 //! - `TooltipText` offers five semantic color tones (`base`, `muted`, `faint`, `accent`,
 //!   `warning`) for multi-tone tooltip copy.
+//! - [`overflow_help`] is the default for a pill's label: cut short, it shows its whole text on hover.
 
-use rune::{Color, TextStyle};
+use rune::{Color, El, TextStyle};
 
 use crate::palette::Pal;
 
@@ -38,6 +39,16 @@ impl TooltipTextVariant {
             TooltipTextVariant::Warning => p.warning,
         }
     }
+}
+
+/// `label` (a text element) showing its whole text in a tooltip while it is cut short, and none
+/// while it fits. Leave it off a label whose control already shows the whole text on hover (a
+/// session row's preview card, a file tab's path): the label's tooltip would cover that one.
+pub fn overflow_help(label: El) -> El {
+    let Some(full) = label.text.as_ref().map(|t| t.content.as_str().to_owned()) else {
+        return label;
+    };
+    label.help_when_truncated(full)
 }
 
 /// Compact tooltip text style (`tooltip.css:21-27`, `opencode#66789`): 11 pt weight 530,

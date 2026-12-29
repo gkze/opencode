@@ -15,7 +15,7 @@ use super::view_model::{DraftRow, NavServer, Row, Section, SectionHeading, Sessi
 use crate::App;
 use crate::session_menu::{Spot, Target};
 use crate::view::sidebar::row_motion::{self, GLIDE};
-use crate::view::sidebar::section_head::{self, FADE, fade};
+use crate::view::sidebar::section_head::{self, FADE, fade, fade_quiet};
 use crate::view::UI_MED;
 
 pub(crate) mod design;
@@ -391,7 +391,7 @@ fn render_session_row(
                     row().key("title").grow(1.0).shrink().min_w(0.0).h_full().center_y()
                         .clip_fade_x_linear(0.0, FADE).child(label.truncate_fade_width(0.0).mr(-end_clear))
                 } else {
-                    fade(label, title_font)
+                    fade_quiet(label, title_font)
                 };
                 row().h(16.0).center_y().child(title_el)
             };
@@ -447,7 +447,7 @@ fn render_session_row(
                 }))
                 .children(inline);
             let line2 = design.second_line(p, &info.project_name, server_label.as_deref(), age_label.as_deref(), meta);
-            let hidden = sr.hidden_until_reply.then(|| fade(text(t!("navigation.archived.hidden")).font(SUB_META).color(p.faint), SUB_META));
+            let hidden = sr.hidden_until_reply.then(|| fade_quiet(text(t!("navigation.archived.hidden")).font(SUB_META).color(p.faint), SUB_META));
             let stack = col().grow(1.0).shrink().min_w(0.0).gap(design.line_gap()).child(line1).children(line2).children(hidden);
             let leading = (tile || shortcut.is_some()).then(|| {
                 let face = match shortcut {

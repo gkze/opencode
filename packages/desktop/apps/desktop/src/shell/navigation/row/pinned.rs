@@ -4,6 +4,7 @@
 use opencode_feature_settings::new_navigation::RowAction;
 use opencode_kit::servers::ServerKey;
 use opencode_ui::palette::Pal;
+use opencode_ui::tooltip::overflow_help;
 use rune::{Color, El, col, el, row, text};
 
 use super::super::row_actions::{
@@ -153,7 +154,7 @@ impl<'a> PinDetails<'a> {
                     let layer = |key: &'static str, clear: f32| {
                         let lane = row().key(key).pin(Some(0.0), Some(0.0), Some(clear), Some(0.0)).center_y();
                         if clear > 0.0 {
-                            lane.clip_fade_x_linear(0.0, FADE).child(make_label().truncate_fade_width(0.0).mr(-clear))
+                            lane.clip_fade_x_linear(0.0, FADE).child(overflow_help(make_label().truncate_fade_width(0.0)).mr(-clear))
                         } else {
                             lane.child(fade(make_label(), font))
                         }

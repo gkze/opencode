@@ -45,7 +45,7 @@ pub(super) fn detail_row(p: &Pal, look: Look, key: &str, i: &super::menu::Item) 
         .gap(look.gap)
         .center_y()
         .children(i.glyph.as_ref().and_then(super::menu::Glyph::mono).map(|g| icon(g, 16.0).color(p.icon_muted)))
-        .child(text(i.title.as_str()).dir(rune::Direction::Auto).font(st).color(p.text).truncate_fade().shrink().min_w(0.0))
+        .child(crate::tooltip::overflow_help(text(i.title.as_str()).dir(rune::Direction::Auto).font(st).color(p.text).truncate_fade().shrink().min_w(0.0)))
         // `ServerLabel`'s `gap-1`: 4 from the name.
         .children(i.hint.as_deref().map(|h| rune::el::text_fmt(format_args!("· {h}")).font(st).color(p.muted).ml(4.0 - look.gap)))
 }
