@@ -8,6 +8,7 @@ import { useClient } from "../context/client"
 import { Keymap } from "../context/keymap"
 import { useSessionTerminals } from "../context/session-terminals"
 import { useTheme, useThemes } from "../context/theme"
+import { catppuccinTerminalPalette } from "../theme/catppuccin"
 import { errorMessage } from "../util/error"
 
 declare module "@opentui/solid" {
@@ -162,7 +163,9 @@ export function TerminalPane(props: {
 
   createEffect(() => {
     const tokens = themes.currentTokens()
-    terminalTheme = terminalPalette(tokens, themes.mode(), tokens.background.raised.base)
+    terminalTheme =
+      catppuccinTerminalPalette(themes.selected, themes.mode(), themes.all()[themes.selected]) ??
+      terminalPalette(tokens, themes.mode(), tokens.background.raised.base)
     applyTerminalTheme()
   })
 
@@ -344,7 +347,11 @@ export function terminalPalette(theme: ResolvedThemeTokens, mode: "light" | "dar
   return Buffer.from(
     colors
       .map((color, index) => `\x1b]4;${index};${hex(color)}\x1b\\`)
-      .concat(`\x1b]10;${hex(theme.text.base)}\x1b\\`, `\x1b]11;${hex(background)}\x1b\\`)
+      .concat(
+        `\x1b]10;${hex(theme.text.base)}\x1b\\`,
+        `\x1b]11;${hex(background)}\x1b\\`,
+        `\x1b]12;${hex(theme.text.base)}\x1b\\`,
+      )
       .join(""),
   )
 }

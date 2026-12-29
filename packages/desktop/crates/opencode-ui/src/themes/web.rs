@@ -22,7 +22,7 @@ const MAX_THEMES_JSON_BYTES: u64 = 4 * 1024 * 1024;
 /// preferences and the Appearance picker render immediately while tokens stay unloaded.
 static BUNDLED_HEADERS: &[(&str, &str)] = &[
     ("alabaster", "Alabaster"), ("amoled", "AMOLED"), ("aura", "Aura"), ("ayu", "Ayu"),
-    ("carbonfox", "Carbonfox"), ("catppuccin", "Catppuccin"), ("catppuccin-frappe", "Catppuccin Frappe"), ("catppuccin-macchiato", "Catppuccin Macchiato"),
+    ("carbonfox", "Carbonfox"), ("catppuccin-frappe", "Catppuccin Frappé"), ("catppuccin-latte", "Catppuccin Latte"), ("catppuccin-macchiato", "Catppuccin Macchiato"), ("catppuccin-mocha", "Catppuccin Mocha"),
     ("cobalt2", "Cobalt2"), ("cursor", "Cursor"), ("cyberdream", "Cyberdream"), ("dracula", "Dracula"),
     ("dune", "Dune"), ("eink", "E-Ink"), ("espresso", "Espresso"), ("everforest", "Everforest"),
     ("flexoki", "Flexoki"), ("github", "GitHub"), ("gruvbox", "Gruvbox"), ("kanagawa", "Kanagawa"),
