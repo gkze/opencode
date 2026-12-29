@@ -19,6 +19,7 @@ use crate::config_os::{linux_package_name, linux_wm_class};
 
 /// Channel bundle IDs eligible for macOS team updates (`packages/desktop/src/main/identity.ts`).
 pub const TEAM_BUNDLE_ID: &str = match option_env!("OPENCODE_RUNE_BUILD_CHANNEL") {
+    _ if crate::fork::FORK_BUILD => "io.github.gkze.opencode",
     Some(ch) if matches!(ch.as_bytes(), b"stable") => "ai.opencode.desktop",
     Some(ch) if matches!(ch.as_bytes(), b"beta") => "anomaly.opencode-rune.beta",
     _ => "ai.opencode.desktop.dev",
@@ -164,6 +165,9 @@ pub(crate) fn is_nix_install() -> bool {
 }
 
 pub(crate) fn active_service_url() -> String {
+    if crate::fork::FORK_BUILD {
+        return crate::fork::URL.to_owned();
+    }
     debug_feed().unwrap_or_else(|| DEFAULT_SERVICE_URL.to_owned())
 }
 
@@ -277,7 +281,8 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
     cfg.initial_delay = initial_delay();
     cfg.check_interval = DEFAULT_CHECK_INTERVAL;
     cfg.auto_check = crate::auto_check_enabled();
-    cfg.auto_install_on_ready = env("OPENCODE_RUNE_AUTO_INSTALL_ON_READY").as_deref() == Some("1");
+    cfg.auto_install_on_ready =
+        !crate::fork::FORK_BUILD && env("OPENCODE_RUNE_AUTO_INSTALL_ON_READY").as_deref() == Some("1");
     cfg.install_on_quit = crate::install_on_quit_enabled();
     cfg.updates_dir = crate::updates_dir();
     cfg.gui_exe_names = GUI_EXE_NAMES.iter().map(|s| (*s).to_owned()).collect();
@@ -302,7 +307,9 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
     let mac_team = {
         #[cfg(target_os = "macos")]
         {
-            if loopback_debug && debug_skip_gatekeeper() {
+            // Fork ZIPs are ad-hoc signed. Rune still verifies the SHA-256, bundle ID,
+            // version and strict deep code signature, without requiring Anomaly's team.
+            if crate::fork::ENABLED || (loopback_debug && debug_skip_gatekeeper()) {
                 MacTeamPolicy::Disabled
             } else {
                 MacTeamPolicy::TeamId(MAC_SIGNING_TEAM.to_owned())
@@ -348,6 +355,9 @@ pub(crate) fn build_updater_config() -> RuneUpdaterConfig {
 }
 
 pub(crate) fn build_feed(service: &str, feed_channel: &str) -> Arc<dyn Feed> {
+    if crate::fork::FORK_BUILD {
+        return Arc::new(crate::fork::Releases);
+    }
     let unified = is_unified_service(service);
     let artifact = if unified { "desktop" } else { "desktop-rune" };
     let protocol = if unified {
