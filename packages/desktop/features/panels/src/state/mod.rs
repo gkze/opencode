@@ -26,8 +26,8 @@ use crate::{Launch, PanelLauncherDesc, PanelRegistration, PanelTabDesc, SessionP
 pub use actions::{
     adopt_child_strip, begin_keeping_keyboard, close_side_tab, close_side_tab_for_session, dismiss_side_new_tab, end_keeping_keyboard, finish_show_pane_tab,
     hide_side_tab, keeping_keyboard, move_side_tab, open_side_new_tab, open_side_tab, open_side_tab_for_session,
-    press_side_toggle, promote_preview_tab, reopen_closed_side_tab, routed_unlisted, select_side_tab, show_pane_tab, show_side_tab,
-    sync_empty_side, toggle_bottom_region, toggle_side_region,
+    press_side_toggle, promote_preview_tab, reopen_closed_side_tab, routed_unlisted, select_expanded_chat, select_expanded_panel_tab, select_side_tab, show_pane_tab, show_side_tab,
+    sync_empty_side, toggle_bottom_region, toggle_side_expand, toggle_side_region,
 };
 pub(crate) use actions::{promote_empty_split_panes, shut_side_region_left_empty};
 pub use resolve::{peek_resolved_side_region, resolve_side_region};
@@ -245,9 +245,47 @@ pub struct PanelDrawnRects {
     pub menu: Cell<Option<[f32; 4]>>,
 }
 
+/// Explicit state machine for full-screen side-panel expansion with a unified top tab strip
+/// keeping Chat as a peer tab alongside Review/Files/Terminal/Browser (Grok Build layout).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SideExpand {
+    #[default]
+    Split,
+    ExpandedPanel,
+    ExpandedChat,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SideExpandEvent {
+    ToggleExpand,
+    SelectChat,
+    SelectPanelTab,
+    RegionClosed,
+}
+
+impl SideExpand {
+    pub fn is_expanded(self) -> bool { self != Self::Split }
+    pub fn shows_full_panel(self) -> bool { self == Self::ExpandedPanel }
+    pub fn shows_full_chat(self) -> bool { self == Self::ExpandedChat }
+
+    pub fn step(&mut self, event: SideExpandEvent) {
+        *self = match (*self, event) {
+            (Self::Split, SideExpandEvent::ToggleExpand) => Self::ExpandedPanel,
+            (Self::ExpandedPanel | Self::ExpandedChat, SideExpandEvent::ToggleExpand) => Self::Split,
+            (Self::ExpandedPanel | Self::ExpandedChat, SideExpandEvent::SelectChat) => Self::ExpandedChat,
+            (Self::ExpandedChat, SideExpandEvent::SelectPanelTab) => Self::ExpandedPanel,
+            (state, SideExpandEvent::SelectPanelTab) => state,
+            (_, SideExpandEvent::RegionClosed) => Self::Split,
+            (Self::Split, SideExpandEvent::SelectChat) => Self::Split,
+        };
+    }
+}
+
 pub struct SideState {
     /// Stable non-zero per-window slot identity used by retained presentation layers.
     pub(crate) window_id: u32,
+    /// Full-screen side panel expansion state machine (`Split` / `ExpandedPanel` / `ExpandedChat`).
+    pub expand: SideExpand,
     /// The chat/side divider's gesture, over the chat panel's width.
     pub chat_resize: Resize,
     /// The split divider's gesture, over the lower pane's height.
@@ -452,6 +490,7 @@ impl Default for SideState {
     fn default() -> Self {
         Self {
             window_id: alloc_window_id(),
+            expand: SideExpand::Split,
             chat_resize: Default::default(), split_resize: Default::default(),
             bottom_resize: Default::default(), resize_only: Default::default(), live_drag: Default::default(), live_size: Default::default(),
             empty_span: EmptySpan::Outside,

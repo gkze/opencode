@@ -189,6 +189,9 @@ fn with_session_mut<R>(
 /// Sets the side region's open state: shared across sessions while `sharedSidePanel` is on
 /// (`tabs.tsx` `setRegion`, #64950), otherwise per-session.
 fn set_side_open(side: &mut SideState, shared: bool, sid: &str, open: bool) {
+    if !open {
+        side.expand.step(super::SideExpandEvent::RegionClosed);
+    }
     if shared {
         side.shared_open = Some(open);
         if open {
@@ -340,6 +343,27 @@ pub fn dismiss_side_new_tab(host: &mut dyn PanelsHost, new_id: &str) {
 /// Toggles the right-hand side region on its smooth spring (`⌥⌘B` or `⇧⌘R`).
 pub fn toggle_side_region(host: &mut dyn PanelsHost, tx: &mut Tx) {
     toggle_side_region_inner(host, tx, false);
+}
+
+/// Toggles between side-by-side split and Grok Build-style full-screen panel expansion.
+pub fn toggle_side_expand(host: &mut dyn PanelsHost, tx: &mut Tx) {
+    if host.narrow() {
+        return;
+    }
+    host.side_mut().expand.step(super::SideExpandEvent::ToggleExpand);
+    tx.instant();
+}
+
+/// Switches to the persistent Chat peer tab while keeping the unified expanded top tab strip.
+pub fn select_expanded_chat(host: &mut dyn PanelsHost, tx: &mut Tx) {
+    host.side_mut().expand.step(super::SideExpandEvent::SelectChat);
+    tx.instant();
+}
+
+/// Switches from expanded Chat to a specific side-panel tab in full-screen expanded mode.
+pub fn select_expanded_panel_tab(host: &mut dyn PanelsHost, key: &str, tx: &mut Tx) {
+    host.side_mut().expand.step(super::SideExpandEvent::SelectPanelTab);
+    select_side_tab(host, key, tx);
 }
 
 /// Toggles the right-hand side region from the header/strip review toggle button itself.
