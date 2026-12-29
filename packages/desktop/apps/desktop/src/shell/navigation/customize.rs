@@ -2,7 +2,7 @@
 //! (`packages/app/src/shell/navigation/view-menu.tsx`, `opencode#68927`): Sort first, then Group by,
 //! Show on row and Actions (sorted by Manual, its own Group by).
 
-use opencode_feature_settings::new_navigation::{GroupBy, HideAction, ManualGroupBy, RowAction, SidebarSort, toggle_row_action};
+use opencode_feature_settings::new_navigation::{GroupBy, HideAction, ManualGroupBy, RowAction, SessionLimit, SidebarSort, toggle_row_action};
 use opencode_i18n::t;
 use opencode_kit::servers::ServerKey;
 use opencode_ui::focus::FocusExt;
@@ -135,9 +135,15 @@ fn build_menu(s: &App) -> Menu {
         Menu::new(t!("navigation.setting.groupBy.title")).min_width(160.0),
         |m, g| m.item(Item::new(format!("navv:groupBy:{}", g.name()), g.label()).radio(g == eff_group)),
     );
+    let current_limit = nav.session_limit;
+    let limit = SessionLimit::ALL.into_iter().fold(
+        Menu::new(t!("rune.navigation.limit.title")).min_width(160.0),
+        |m, l| m.item(Item::new(format!("navv:limit:{}", l.name()), l.label()).radio(l == current_limit)),
+    );
 
     sort_menu(s)
         .submenu_value("navv:groupBy", t!("navigation.setting.groupBy.title"), eff_group.label(), group_by)
+        .submenu_value("navv:limit", t!("rune.navigation.limit.title"), current_limit.label(), limit)
         .submenu("navv:row", t!("rune.navigation.view.row"), row_menu(s))
         .submenu("navv:actions", t!("rune.navigation.view.actions"), actions_menu(s, false))
 }
@@ -158,6 +164,12 @@ fn handle_pick(s: &mut App, picked: &str, tx: &mut Tx) {
     if let Some(v) = rest.strip_prefix("groupBy:") {
         let next = GroupBy::parse(Some(v));
         s.change_settings(|x| x.new_navigation.group_by = next);
+        return;
+    }
+    if let Some(v) = rest.strip_prefix("limit:") {
+        let next = SessionLimit::parse(Some(v));
+        s.change_settings(|x| x.new_navigation.session_limit = next);
+        super::state_mut(s).expanded_limits.clear();
         return;
     }
     if let Some(v) = rest.strip_prefix("hide:") {
