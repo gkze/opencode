@@ -361,7 +361,7 @@ impl Settings {
             notify: NotifyKinds::from_json(&v["notifications"]),
             auto_accept: v["permissions"]["autoApprove"].as_bool().unwrap_or(false),
             project_auto_accept: v["permissions"]["projects"].as_object().map(|m| m.iter().filter_map(|(k, v)| Some((k.clone(), v.as_bool()?))).collect()).unwrap_or_default(),
-            theme: theme_id(v["theme"].as_str().unwrap_or_default()),
+            theme: theme_id(opencode_ui::themes::migrated_id(v["theme"].as_str().unwrap_or_default(), v["appearance"].as_str() == Some(Scheme::Light.name()))),
             reduce_motion: ReduceMotion::parse(v["reduceMotion"].as_str()),
             screen_reader: ScreenReaderMode::parse(v["screenReader"].as_str()),
             text_renderer: TextRenderer::parse(v["textRenderer"].as_str()),
@@ -525,9 +525,9 @@ impl Settings {
     }
 
     /// Whether the window resolves to dark mode given system contrast window colour and dark flag.
-    pub fn is_dark(&self, system_contrast_window: Option<Color>, system_dark: bool) -> bool {
+    pub fn is_dark(&self, theme: &str, system_contrast_window: Option<Color>, system_dark: bool) -> bool {
         if let Some(window) = system_contrast_window { return window.luminance() < 0.5; }
-        matches!(self.scheme, Scheme::Dark) || (self.scheme == Scheme::System && system_dark)
+        opencode_ui::themes::locked_dark(theme).unwrap_or(self.scheme == Scheme::Dark || (self.scheme == Scheme::System && system_dark))
     }
 }
 

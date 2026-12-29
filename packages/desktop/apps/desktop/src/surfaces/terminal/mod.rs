@@ -129,7 +129,7 @@ impl TerminalSurfaceHost for App {
             None => crate::themes::set_active(theme_id),
         }
         crate::themes::set_raised_contrast(increased_contrast);
-        let dark = settings.is_dark(system_contrast.map(|c| c.window), system_dark);
+        let dark = settings.is_dark(theme_id, system_contrast.map(|c| c.window), system_dark);
         crate::palette::pal(dark)
     }
 

@@ -51,7 +51,7 @@ impl App {
     }
 
     pub fn dark(&self, cx: &rune::Cx<App>) -> bool {
-        self.settings.is_dark(cx.system_contrast().map(|c| c.window), cx.system_dark())
+        self.settings.is_dark(self.effective_theme_id(), cx.system_contrast().map(|c| c.window), cx.system_dark())
     }
 
     pub fn open_settings(&mut self) {

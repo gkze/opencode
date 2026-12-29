@@ -15,6 +15,8 @@ const dir = process.argv[2]
 if (!dir) throw new Error("usage: bun tools/themes.ts <opencode>/packages/ui/src/theme")
 const { resolveThemeVariant } = await import(join(dir, "resolve.ts"))
 const { resolveThemeVariantV2 } = await import(join(dir, "v2/resolve.ts"))
+const { themeAppearanceMode } = await import(join(dir, "appearance.ts"))
+const { catppuccinTerminalTheme } = await import(join(dir, "catppuccin-terminal.ts"))
 
 const V2 = [
   "background-bg-base",
@@ -153,7 +155,9 @@ const themes = readdirSync(join(dir, "themes"))
   .sort((a, b) => (a === "oc-2" ? -1 : b === "oc-2" ? 1 : a.localeCompare(b)))
   .map((id) => {
     const theme = JSON.parse(readFileSync(join(dir, "themes", `${id}.json`), "utf8"))
-    const mode = (dark: boolean) => {
+    const locked = themeAppearanceMode(id)
+    const mode = (requested: boolean) => {
+      const dark = locked ? locked === "dark" : requested
       const variant = dark ? theme.dark : theme.light
       const v1 = resolveThemeVariant(variant, dark)
       const v2 = resolveThemeVariantV2(variant, dark)
@@ -164,6 +168,19 @@ const themes = readdirSync(join(dir, "themes"))
       const out: Record<string, string> = {}
       if (id !== "oc-2") for (const k of V2) out[k] = resolve(combined, `v2-${k}`)
       for (const k of V1) out[k] = resolve(combined, k)
+      for (const role of ["label", "numeric", "metadata", "message-user", "message-assistant", "message-system"]) {
+        if (`v2-context-${role}` in combined) out[`context-${role}`] = resolve(combined, `v2-context-${role}`)
+      }
+      if ("v2-background-bg-message-local" in combined) {
+        out["user-bubble"] = resolve(combined, "v2-background-bg-message-local")
+      }
+      const terminal = catppuccinTerminalTheme(id, dark ? "dark" : "light")
+      if (terminal) {
+        const colors = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+        const bright = colors.map((c) => `bright${c[0].toUpperCase()}${c.slice(1)}`)
+        for (const [i, name] of [...colors, ...bright].entries()) out[`terminal-${i}`] = hex(terminal[name])
+        out["terminal-cursor"] = hex(terminal.cursor)
+      }
       return out
     }
     return { id, name: names[id] ?? theme.name, light: mode(false), dark: mode(true) }
