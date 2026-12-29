@@ -37,6 +37,24 @@
         "-c",
         "bun packages/desktop/apps/desktop/tools/themes.ts \"$PWD/packages/ui/src/theme\" > packages/desktop/apps/desktop/assets/themes.json"
       ]
+    },
+    {
+      "paths": [
+        "packages/cli-rs/crates/ui/src/theme/generated/themes.json"
+      ],
+      "command": [
+        "bun",
+        "packages/cli-rs/script/gen/themes.ts"
+      ]
+    },
+    {
+      "paths": [
+        "packages/cli-rs/parity/fixtures/U.1/tokens.json"
+      ],
+      "command": [
+        "bun",
+        "packages/cli-rs/parity/oracle/U.1-themes.ts"
+      ]
     }
   ],
   "patches": [
@@ -66,11 +84,23 @@
           "sh",
           "-c",
           "cd packages/tui && bun test test/catppuccin-theme.test.ts test/component/terminal-pane-theme.test.ts"
+        ],
+        [
+          "sh",
+          "-c",
+          "cd packages/ui && bun script/catppuccin-palette.ts --check && bun script/catppuccin.ts --check"
+        ],
+        [
+          "sh",
+          "-c",
+          "cd packages/tui && bun script/catppuccin.ts --check"
+        ],
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
         ]
-      ]
-    },
-    {
-      "id": "app-typography",
+      ],
       "jsonRepairs": [
         {
           "path": "packages/desktop/apps/desktop/assets/web-plugin-records-en.json",
@@ -90,12 +120,12 @@
             "hash"
           ]
         }
-      ],
+      ]
+    },
+    {
+      "id": "app-typography",
       "branch": "rune-typography",
-      "description": "feat(desktop): customize message line height with native defaults",
-      "requires": [
-        "catppuccin-themes"
-      ],
+      "description": "feat(desktop): add font size, monospace size and line height settings",
       "verify": [
         [
           "sh",
@@ -106,33 +136,6 @@
           "sh",
           "-c",
           "cd packages/desktop && rustup target add wasm32-unknown-unknown && cargo check --locked -p session-view --target wasm32-unknown-unknown"
-        ]
-      ]
-    },
-    {
-      "id": "composer-markdown",
-      "branch": "rune-markdown",
-      "description": "feat(desktop): style composer source with Rune Markdown",
-      "verify": [
-        [
-          "sh",
-          "-c",
-          "cd packages/desktop && bash scripts/guardrails.sh"
-        ]
-      ]
-    },
-    {
-      "id": "vertical-tabs-header",
-      "branch": "rune-header-height",
-      "description": "feat(desktop): tighten vertical tabs header height",
-      "requires": [
-        "app-typography"
-      ],
-      "verify": [
-        [
-          "sh",
-          "-c",
-          "cd packages/desktop && bash scripts/guardrails.sh"
         ]
       ]
     },
@@ -174,13 +177,65 @@
             "review",
             "hash"
           ]
+        },
+        {
+          "path": "packages/desktop/apps/desktop/src/plugin_host/runtime/prebaked_en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "browser",
+            "hash"
+          ]
         }
       ],
       "branch": "rune-grok-build",
       "description": "feat(desktop): restyle OpenCode Rune to match Grok Build 3.35",
       "requires": [
-        "vertical-tabs-header"
+        "catppuccin-themes",
+        "app-typography"
       ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
+      "id": "side-panel-expand",
+      "branch": "rune-panel-expand",
+      "description": "feat(desktop): expand the side panel to the full window",
+      "requires": [
+        "grok-build-ui"
+      ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
+      "id": "turn-rail",
+      "branch": "rune-turn-rail",
+      "description": "feat(desktop): add a turn rail to the timeline",
+      "requires": [
+        "grok-build-ui"
+      ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
+      "id": "composer-markdown",
+      "branch": "rune-markdown",
+      "description": "feat(desktop): style composer Markdown as you type",
       "verify": [
         [
           "sh",
@@ -192,7 +247,7 @@
     {
       "id": "sidebar-session-limit",
       "branch": "rune-sidebar-limit",
-      "description": "feat(desktop): increase sidebar session list limit",
+      "description": "feat(desktop): add a recent-sessions limit to the sidebar",
       "verify": [
         [
           "sh",
@@ -204,7 +259,7 @@
     {
       "id": "fork-release-desktop",
       "branch": "rune-release",
-      "description": "feat(release): publish fork distributions, desktop updater, and fork CI",
+      "description": "feat(release): package Rune nightlies with fork updates",
       "verify": [
         [
           "bun",
@@ -256,6 +311,16 @@
       "sh",
       "-c",
       "cd packages/tui && bun test test/catppuccin-theme.test.ts test/component/terminal-pane-theme.test.ts"
+    ],
+    [
+      "sh",
+      "-c",
+      "cd packages/ui && bun script/catppuccin-palette.ts --check && bun script/catppuccin.ts --check"
+    ],
+    [
+      "sh",
+      "-c",
+      "cd packages/tui && bun script/catppuccin.ts --check"
     ],
     [
       "sh",

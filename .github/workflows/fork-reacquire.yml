@@ -1,0 +1,68 @@
+name: Fork reacquire
+
+# Hosted macOS runners are scarce. GitHub cancels a job that no runner picks up within 15 minutes, before its first
+# step. This reruns only such jobs; a run with a real failure, or one cancelled by hand, is left alone.
+on:
+  workflow_run:
+    workflows: [Carry, Fork release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Carry or Fork release run to finish
+        type: string
+        required: true
+
+permissions:
+  actions: write
+  checks: read
+
+concurrency:
+  group: fork-reacquire-${{ inputs.run || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  reacquire:
+    if: >-
+      github.repository == 'gkze/opencode' &&
+      (github.event_name == 'workflow_dispatch' ||
+       contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ inputs.run || github.event.workflow_run.id }}
+      ATTEMPTS: "10"
+    steps:
+      - name: Rerun jobs no runner acquired
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          while :; do
+            until [[ $(gh api "repos/$GH_REPO/actions/runs/$RUN" -q .status) == completed ]]; do sleep 60; done
+            attempt=$(gh api "repos/$GH_REPO/actions/runs/$RUN" -q .run_attempt)
+            jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/attempts/$attempt/jobs?per_page=100" \
+              -q '.jobs[] | [.id, .conclusion, (.steps | length)] | @tsv')
+            if grep -qP '\tfailure\t' <<< "$jobs"; then
+              echo "Attempt $attempt has a failed job, which a rerun would not fix."
+              exit 0
+            fi
+            lost=0
+            for id in $(awk -F'\t' '$2 == "cancelled" && $3 == 0 { print $1 }' <<< "$jobs"); do
+              if gh api "repos/$GH_REPO/check-runs/$id/annotations" -q '.[].message' | grep -q 'not acquired by Runner'; then
+                lost=$((lost + 1))
+              fi
+            done
+            if ((lost == 0)); then
+              echo "Attempt $attempt has no unacquired jobs."
+              exit 0
+            fi
+            if ((attempt >= ATTEMPTS)); then
+              echo "::error::Run $RUN still has $lost unacquired job(s) after $attempt attempts."
+              exit 1
+            fi
+            echo "Attempt $attempt: rerunning $lost unacquired job(s)."
+            gh run rerun "$RUN" --failed
+            sleep 60
+          done
