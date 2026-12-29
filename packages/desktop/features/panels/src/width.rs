@@ -334,9 +334,16 @@ pub fn chat_width(host: &dyn PanelsHost, zoomed_w: f32) -> f32 {
     clamp_session_width(width, avail, side_wide(host), resized)
 }
 
-/// The side region's open width: what the chat panel leaves of the row.
+/// The side region's open width: full row width when expanded to a panel, 0 when expanded to Chat,
+/// otherwise what the chat panel leaves of the row.
 pub fn side_width(host: &dyn PanelsHost, zoomed_w: f32) -> f32 {
     let avail = session_row_available(host, zoomed_w);
+    if host.side().expand.shows_full_panel() {
+        return avail;
+    }
+    if host.side().expand.shows_full_chat() {
+        return 0.0;
+    }
     (avail - chat_width(host, zoomed_w)).max(0.0)
 }
 
