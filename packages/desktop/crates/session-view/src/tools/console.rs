@@ -23,7 +23,7 @@ use super::{Call, Ctx, Display, Phase, Press, Trigger, body, disclosure, output,
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{INSTANT, TOOL_CODE, readable};
+use crate::style::{INSTANT, readable, tool_code_font};
 
 /// Desktop caps a console, a call's input and an error at 240 px and scrolls the rest.
 pub const MAX_H: f32 = 240.0;
@@ -184,8 +184,8 @@ impl CommandFold {
         let dy = if display.open() {
             0.0
         } else {
-            let top = (28.0 - TOOL_CODE.line_px()) * 0.5 + crate::style::baseline_shift(crate::style::UI, TOOL_CODE);
-            top - (28.0 + GAP + crate::scroller::border_width(RING) + PAD_Y)
+            let f = tool_code_font(); let trig = 28.0_f32.max(f.line_px());
+            (trig - f.line_px()) * 0.5 + crate::style::baseline_shift(crate::style::UI, f) - (trig + GAP + crate::scroller::border_width(RING) + PAD_Y)
         };
         Self { dy, motion, display }
     }
@@ -198,7 +198,7 @@ impl CommandFold {
         let end = if virtualized { cmd.floor_char_boundary(VIRTUAL_CHUNK_BYTES.min(cmd.len())) } else { cmd.len() };
         let line = cmd[..end].split('\n').next().unwrap_or_default();
         let head = line.get(..256).filter(|s| s.bytes().all(|b| b.is_ascii_graphic() || b == b' ')).unwrap_or(line);
-        let first = text(head).font(TOOL_CODE).color(p.text).wrap_anywhere();
+        let first = text(head).font(tool_code_font()).color(p.text).wrap_anywhere();
         // Keep the first log row's path without mounting a nested virtual list.
         if virtualized { col().child(first.key("0").w_full()) } else { first }
     }
@@ -214,7 +214,7 @@ impl CommandFold {
                 clip = clip.w_full();
                 ink = ink.w_full();
             } else {
-                clip = clip.h(TOOL_CODE.line_px());
+                clip = clip.h(tool_code_font().line_px());
                 // Ordinary folded rows must not subscribe to their own layout:
                 // that rebuilds each virtual row a second time on entry.
                 let shutting_virt = self.display.shutting && virtualized;
@@ -341,7 +341,7 @@ pub(in crate::tools) fn console_shell(p: &Pal, mut stack: El, fold: ConsoleFold,
         // Fold the viewport and its border to the padded first line while the
         // output is still mounted. Releasing it at rest must change neither height.
         if !f.display.open() {
-            viewport = viewport.h(TOOL_CODE.line_px() + 2.0 * PAD_Y);
+            viewport = viewport.h(tool_code_font().line_px() + 2.0 * PAD_Y);
         }
         viewport = f.shift(viewport.reflow_motion(f.motion), 0.0, f.dy);
         shell = shell.reflow_motion(f.motion);
