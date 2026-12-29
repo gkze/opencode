@@ -236,15 +236,16 @@ fn render_subagent_more(p: &Pal, nesting: Nesting, more: &SubagentMore, next_dep
             let btn_key = more.element_key();
             let parent_key = more.parent_key.clone();
             let view = if more.expanded { SubagentView::All } else { SubagentView::Preview };
+            let (ink, hover_ink) = crate::view::sidebar::section_head::more_inks(p);
             el().key(wrap_key).w_full()
                 .child(
                     row().key(btn_key).role("button").label(label.clone()).expanded(more.expanded)
-                        .w_full().h(28.0).pl(start).pr(8.0).center_y().radius(6.0).hover(p.hover).focus_inset(p)
+                        .w_full().h(28.0).pl(start).pr(8.0).center_y().radius(6.0).hover_group_focus().hover(p.hover).focus_inset(p)
                         .on_press(move |s: &mut App, tx: &mut Tx| {
                             tx.instant();
                             super::subagents::set(s, &parent_key, view.step(SubagentAction::ToggleLimit));
                         })
-                        .child(fade(text(label).font(UI_MED).color(p.faint), UI_MED)),
+                        .child(fade(text(label).font(UI_MED).color(ink).group_color(hover_ink), UI_MED)),
                 )
                 .children(guides(p, nesting, more.depth, next_depth, 6.0))
         })

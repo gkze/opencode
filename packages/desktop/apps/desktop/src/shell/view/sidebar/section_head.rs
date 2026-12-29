@@ -42,6 +42,11 @@ pub(crate) fn row_ink(p: &Pal, active: bool) -> Color {
     if active { p.text } else { p.muted }
 }
 
+/// Resting and hover ink of a list's "Show more" and "Show less", quieter than the rows they follow.
+pub(crate) fn more_inks(p: &Pal) -> (Color, Color) {
+    if p.forced { (p.faint, p.text) } else { (p.faint.alpha(0.7), p.muted) }
+}
+
 /// Heading ink on `p.bg_deep`: `p.faint` in dark mode (`5.07:1`), darkened toward `p.muted` in
 /// light mode when `p.faint` (`#808080`, `3.78:1`) falls below WCAG AA (`4.5:1`), yielding
 /// `#737373` (`4.54:1`) on the default light theme while staying hue-true on tinted light themes.
