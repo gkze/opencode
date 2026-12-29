@@ -36,7 +36,7 @@ const TITLE_FIT_SLACK: f32 = 2.0;
 /// `rune::memo` hits keep enclosing subscriptions intact without redundant reads.
 #[derive(Clone, Copy)]
 pub(super) struct RowCtx<'a> {
-    pal_key: (usize, u64, bool, bool, bool, u16),
+    pal_key: (usize, u64, bool, bool, bool, u32),
     icons_ver: (u64, u64),
     scale_bits: u32,
     font_epoch: u64,

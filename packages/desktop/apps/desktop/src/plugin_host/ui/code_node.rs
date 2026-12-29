@@ -9,7 +9,7 @@ use std::collections::{HashMap, VecDeque};
 use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use opencode_code_view::{CodeLook, HighlightChunk, LINE_H, SourceLines, lang_for_path};
+use opencode_code_view::{CodeLook, HighlightChunk, SourceLines, lang_for_path, line_h};
 use rune::memo::PairHasher;
 use rune::{El, col, el, row, text};
 use rune_psychoscript::NodeArgs;
@@ -260,10 +260,10 @@ pub(crate) fn node(a: &mut NodeArgs) -> Result<El, String> {
             .map_or(content, |(idx, _)| &content[..idx]),
         _ => content,
     };
-    let plain = text(preview).font(crate::view::CODE).color(pal.text);
+    let plain = text(preview).font(opencode_ui::style::code_font()).color(pal.text);
     let plain = if wrap { plain.wrap_anywhere().w_full() } else { plain };
     let body = match max_lines {
-        Some(limit) => col().w_full().max_h(limit as f32 * LINE_H).clip_soft(0.0).child(plain),
+        Some(limit) => col().w_full().max_h(limit as f32 * line_h()).clip_soft(0.0).child(plain),
         None => col().w_full().child(plain),
     };
     let card = col()
@@ -333,9 +333,9 @@ fn build_rows(pal: &Pal, args: &CodeNodeArgs<'_>, syntax_gen: u64) -> El {
             }
         };
         let code_text = if args.wrap { code_text.wrap_anywhere().grow(1.0).shrink().min_w(0.0) } else { code_text.single_line() };
-        let mut line_row = row().w_full().min_h(LINE_H).pr(12.0).items_start();
+        let mut line_row = row().w_full().min_h(line_h()).pr(12.0).items_start();
         if args.line_numbers {
-            line_row = line_row.child(row().w(gutter_w).h(LINE_H).pr(look.adv).justify_end().center_y().child(rune::el::text_fmt(format_args!("{line_no}")).font(look.mono).color(look.faint)));
+            line_row = line_row.child(row().w(gutter_w).h(line_h()).pr(look.adv).justify_end().center_y().child(rune::el::text_fmt(format_args!("{line_no}")).font(look.mono).color(look.faint)));
         } else {
             line_row = line_row.pl(12.0);
         }
@@ -364,7 +364,7 @@ pub(crate) fn render_impl(pal: &Pal, args: CodeNodeArgs<'_>) -> El {
     };
     let body = match args.max_lines {
         Some(limit) if args.wrap || exceeds_lines(args.content, limit) => {
-            let max_h = limit as f32 * LINE_H + 12.0;
+            let max_h = limit as f32 * line_h() + 12.0;
             let vp = if args.wrap { col().w_full().max_h(max_h) } else { col().w_full().max_h(max_h).scroll_xy() };
             session_view::scroller::scroller(make_scroll_id()).build::<App>(pal, vp, rows)
         }

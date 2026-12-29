@@ -22,7 +22,7 @@ use super::{
 use crate::TimelineHost;
 use crate::focus::FocusExt;
 use crate::palette::Pal;
-use crate::style::{TOOL_CODE, readable};
+use crate::style::{readable, tool_code_font};
 
 const MAX_JSON_FORMAT_BYTES: usize = 256 * 1024;
 const MAX_SYNTAX_BYTES: usize = 64 * 1024;
@@ -32,7 +32,7 @@ const VIRTUAL_CHUNK_LINES: usize = 4;
 pub(in crate::tools) fn large_output_excerpt(p: &Pal, knobs: &rune_knobs::Knobs, out: &str, shutting: bool) -> Option<El> {
     let log::Excerpt::Ends { first, last, .. } = log::Excerpt::new(out) else { return None };
     let (head, tail) = (plain::clean(first), plain::clean(last));
-    let excerpt = readable(p, rune::el::text_fmt(format_args!("{head}\n…\n{tail}")).font(TOOL_CODE).color(p.muted).wrap_anywhere()).key("excerpt").w_full().pt(4.0);
+    let excerpt = readable(p, rune::el::text_fmt(format_args!("{head}\n…\n{tail}")).font(tool_code_font()).color(p.muted).wrap_anywhere()).key("excerpt").w_full().pt(4.0);
     // The size and its action stay; only the excerpt folds away, with top padding inside
     // the slot so a zero-height closing wrapper leaves no flex gap behind.
     Some(crate::disclosure::body_slot(crate::disclosure::reveal(knobs, excerpt), shutting))
@@ -260,7 +260,7 @@ fn highlighted_chunk_row(pal: &Pal, text_rc: &str, ends: &[u32], spans: &CachedS
     let end = ends[i] as usize;
     let slice = &text_rc[begin..end];
     let shown = slice.strip_suffix('\n').unwrap_or(slice);
-    let base = text(shown).font(TOOL_CODE).color(pal.text);
+    let base = text(shown).font(tool_code_font()).color(pal.text);
     let line = match spans {
         CachedSpans::Color(spans) => {
             let chunk_spans = slice_chunk_color_spans(spans, begin, begin + shown.len());
@@ -269,7 +269,7 @@ fn highlighted_chunk_row(pal: &Pal, text_rc: &str, ends: &[u32], spans: &CachedS
         CachedSpans::Full(spans) => base.spans(slice_chunk_spans(spans, begin, begin + shown.len())),
     }
     .wrap_anywhere();
-    readable(pal, line).w_full().min_h(20.0)
+    readable(pal, line).w_full().min_h(tool_code_font().line_px())
 }
 
 enum PreparedCode {
@@ -283,7 +283,7 @@ fn prepare_highlighted_code(p: &Pal, raw: &str, lang: &'static str, limit: usize
     let prefix = &trimmed[..trimmed.floor_char_boundary(limit.min(trimmed.len()))];
     let spans = cached_highlight_spans(p, prefix, lang);
     if !exceeds_inline_console(trimmed) {
-        let base = text(trimmed).font(TOOL_CODE).color(p.text);
+        let base = text(trimmed).font(tool_code_font()).color(p.text);
         let line = match spans {
             CachedSpans::Color(spans) => {
                 if spans.is_empty() { base } else { base.color_spans_shared(spans) }
@@ -297,7 +297,7 @@ fn prepare_highlighted_code(p: &Pal, raw: &str, lang: &'static str, limit: usize
 
 fn highlighted_code<S: TimelineHost>(p: &Pal, raw: &str, lang: &'static str, limit: usize) -> El {
     if raw.len() > MAX_SYNTAX_BYTES {
-        return log::visible::<S>(p, raw, TOOL_CODE, p.text, false, 20.0);
+        return log::visible::<S>(p, raw, tool_code_font(), p.text, false, tool_code_font().line_px());
     }
     let (text_rc, ends, spans) = match prepare_highlighted_code(p, raw, lang, limit) {
         PreparedCode::Inline(node) => return node,
@@ -311,7 +311,7 @@ fn highlighted_code<S: TimelineHost>(p: &Pal, raw: &str, lang: &'static str, lim
         .growth(GrowthSpec::default())
         .virtual_rows_key_with(
             row_count,
-            20.0 * VIRTUAL_CHUNK_LINES as f32,
+            tool_code_font().line_px() * VIRTUAL_CHUNK_LINES as f32,
             |_: &S, i, emit| opencode_ui::virtual_key::emit_index_key("", i, emit),
             move |_: &S, i| highlighted_chunk_row(&pal, &text_rc, &ends, &spans, i),
         )
@@ -323,9 +323,9 @@ fn highlighted_code<S: TimelineHost>(p: &Pal, raw: &str, lang: &'static str, lim
 fn command_words<S: TimelineHost>(f: CommandFold, p: &Pal, id: &str, cmd: &str, decorated: bool) -> El {
     let virtualized = exceeds_inline_console(cmd);
     let wrapped = || if virtualized {
-        log::rows::<S>(p, cmd, TOOL_CODE, p.text, false, TOOL_CODE.line_px())
+        log::rows::<S>(p, cmd, tool_code_font(), p.text, false, tool_code_font().line_px())
     } else {
-        text(cmd).font(TOOL_CODE).color(p.text).wrap_anywhere()
+        text(cmd).font(tool_code_font()).color(p.text).wrap_anywhere()
     };
     let ink = if f.display.mounted() { wrapped() } else { CommandFold::collapsed_ink(p, cmd, virtualized) };
     let measure_node = (!f.display.open() && f.display.shutting).then(wrapped);
@@ -421,7 +421,7 @@ fn excerpt_card_frame(p: &Pal, bytes: usize, save_btn: Option<El>, body_el: El) 
 }
 
 pub(in crate::tools) fn output_view_opt<S: TimelineHost>(p: &Pal, session: &str, id: Option<&str>, raw: &str, shared: Option<Arc<str>>, shell: bool) -> El {
-    let (font, ink, lh) = if shell { (TOOL_CODE, p.muted, 20.0) } else { (crate::style::MD, p.text, 22.4) };
+    let (font, ink, lh) = if shell { (tool_code_font(), p.muted, tool_code_font().line_px()) } else { (crate::style::MD, p.text, 22.4) };
     match log::Excerpt::new(raw) {
         log::Excerpt::Whole(t) => log::visible_shared::<S>(p, t, shared, font, ink, shell, lh),
         log::Excerpt::Ends { first, last, bytes } => {

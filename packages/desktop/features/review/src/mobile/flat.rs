@@ -78,7 +78,7 @@ struct TriggerArgs<'a> {
 mod flat_ops {
     use std::rc::Rc;
 
-    use opencode_code_view::LINE_H;
+    use opencode_code_view::line_h;
     use opencode_code_view::data::review::ReviewFileMeta;
     use opencode_code_view::notes::LineNotes;
     use opencode_ui::palette::Pal;
@@ -169,7 +169,7 @@ mod flat_ops {
             let build_notes = self.0.clone();
             list.virtual_rows_key_with(
                 total_rows,
-                LINE_H,
+                line_h(),
                 move |s: &H, flat_idx, emit| {
                     emit_flat_row_key(s, &key_plan, &key_sid, density, flat_idx, emit);
                 },

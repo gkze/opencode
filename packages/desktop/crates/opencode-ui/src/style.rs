@@ -43,14 +43,14 @@ fn readable_weight(dark: bool) -> f32 {
 /// Prose body font for the current readability mode.
 pub fn md_font(dark: bool) -> TextStyle {
     if !crate::readability::active() {
-        return MD;
+        return crate::readability::prose(MD);
     }
-    TextStyle::new(14.5, readable_weight(dark)).lh(23.5).tracking(0.07).features("'cv05' 1")
+    crate::readability::prose(TextStyle::new(14.5, readable_weight(dark)).lh(23.5).tracking(0.07).features("'cv05' 1"))
 }
 
 fn heading_scale(specs: [(f32, f32, f32); 4], readable: bool) -> [TextStyle; 4] {
     specs.map(|(size, weight, lh)| {
-        let style = TextStyle::new(size, weight).lh(lh);
+        let style = crate::readability::scale_prose(TextStyle::new(size, weight).lh(lh));
         if readable { style.features("'cv05' 1") } else { style }
     })
 }
@@ -58,7 +58,7 @@ fn heading_scale(specs: [(f32, f32, f32); 4], readable: bool) -> [TextStyle; 4] 
 /// Monotonic reply heading scale for the current readability mode.
 pub fn md_headings() -> [TextStyle; 4] {
     if !crate::readability::active() {
-        return MD_H;
+        return MD_H.map(crate::readability::scale_prose);
     }
     heading_scale([(18.0, 630.0, 25.2), (16.0, 610.0, 23.2), (14.5, 600.0, 21.8), (14.5, 550.0, 21.8)], true)
 }
@@ -66,9 +66,9 @@ pub fn md_headings() -> [TextStyle; 4] {
 /// User prompt bubble font for the current readability mode.
 pub fn bubble_font(dark: bool) -> TextStyle {
     if !crate::readability::active() {
-        return BUBBLE;
+        return crate::readability::prose(BUBBLE);
     }
-    TextStyle::new(14.5, readable_weight(dark)).lh(22.5).tracking(0.05).features("'cv05' 1")
+    crate::readability::prose(TextStyle::new(14.5, readable_weight(dark)).lh(22.5).tracking(0.05).features("'cv05' 1"))
 }
 
 /// Scaled-down heading scale for user message bubbles (keeping the bubble's line-height grid).
@@ -88,6 +88,8 @@ pub const CODE: TextStyle = TextStyle::new(13.0, 440.0).mono().lh(20.0);
 /// A tool's code (`--v2-font-family-code` at 440, tracking -0.04): a console's text, a shell's
 /// command, Execute's calls.
 pub const TOOL_CODE: TextStyle = TextStyle::new(13.0, 440.0).mono().lh(20.0).tracking(-0.04);
+pub fn code_font() -> TextStyle { crate::readability::scale_mono(CODE) }
+pub fn tool_code_font() -> TextStyle { crate::readability::scale_mono(TOOL_CODE) }
 
 /// Cached primary-font `(ascent, descent)` per em, reset when Rune's font epoch changes so
 /// per-frame callers (live tools, notices, event rows) avoid repeated fontique queries.
@@ -522,7 +524,7 @@ pub fn markdown_style(p: &Pal, color: Color, width: f32) -> MarkdownStyle {
         .table_scroll_bar(p.border_muted, p.q.border_strong);
     let md = table::apply_table_look(md, p, k)
         .link_icons(14.0, 4.0)
-        .code_block_font(CODE)
+        .code_block_font(code_font())
         .selection(p.timeline_selection)
         .diagram_max_width(width)
         // A wide diagram shrinks only as far as its text stays readable (11 pt labels to about
@@ -533,7 +535,7 @@ pub fn markdown_style(p: &Pal, color: Color, width: f32) -> MarkdownStyle {
     if readable {
         md.strong_weight(600.0)
             .prose_width(width.min(560.0))
-            .table_font(TextStyle::new(13.5, readable_weight(p.dark)).lh(20.5).tracking(0.03).features("'cv05' 1"))
+            .table_font(crate::readability::prose(TextStyle::new(13.5, readable_weight(p.dark)).lh(20.5).tracking(0.03).features("'cv05' 1")))
     } else {
         md
     }
