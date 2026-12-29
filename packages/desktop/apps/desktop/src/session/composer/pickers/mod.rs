@@ -47,7 +47,7 @@ impl PickerHost for App {
         crate::model_prefs::ensure_loaded(self);
     }
     fn picker_provider_mark(&self, p: &crate::palette::Pal, provider: &str) -> Option<rune::El> {
-        Some(crate::widgets::provider_mark(provider, p.icon))
+        Some(crate::widgets::provider_mark_for(p, provider, p.icon))
     }
     fn picker_scope(&self) -> String {
         // Each draft tab has its own picks, as official's drafts do (`composer/persistence.tsx`,

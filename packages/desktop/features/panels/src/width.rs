@@ -40,9 +40,9 @@ const SESSION_FIT_W: f32 = 450.0;
 /// dragged, wider while a panel shows split diffs.
 const REVIEW_FIT_W: f32 = 480.0;
 const REVIEW_FIT_SPLIT_W: f32 = 800.0;
-/// The row's inline insets (`px-[var(--shell-inline-inset,8px)]`) and the gap between its panes.
-const ROW_INSET: f32 = 8.0;
-const ROW_GAP: f32 = 8.0;
+/// Flush shell: zero outer inline inset and zero gap between chat and side panes.
+const ROW_INSET: f32 = 0.0;
+const ROW_GAP: f32 = 0.0;
 
 /// Explicit state machine tracking whether a divider drag promotes a compact (tape) panel to Full.
 ///

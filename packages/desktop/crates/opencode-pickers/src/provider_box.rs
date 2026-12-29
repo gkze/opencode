@@ -78,9 +78,11 @@ pub fn glyph(p: &Pal, look: Look, provider: &str, model: &str, name: &str) -> Op
             }
         }
     };
+    let bare_tint = opencode_ui::provider_mark::color_for(p, provider, Some(model), p.icon_muted);
+    let box_tint = opencode_ui::provider_mark::color_for(p, provider, Some(model), tile_ink(p));
     Some(match look {
         Look::None => return None,
-        Look::Bare => return found.map(|i| icon(i, BARE).key("provider-glyph").color(p.icon_muted)),
-        Look::Whisper => el().key("provider-box").size(BOX, BOX).radius(RADIUS).center().fill(if p.dark { w(0.07) } else { b(0.045) }).child(mark(tile_ink(p), GLYPH)),
+        Look::Bare => return found.map(|i| icon(i, BARE).key("provider-glyph").color(bare_tint)),
+        Look::Whisper => el().key("provider-box").size(BOX, BOX).radius(RADIUS).center().fill(if p.dark { w(0.07) } else { b(0.045) }).child(mark(box_tint, GLYPH)),
     })
 }

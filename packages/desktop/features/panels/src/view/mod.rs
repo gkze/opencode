@@ -29,7 +29,8 @@ pub(crate) use region::{SLOT_EPS, apply_slot_height, arm_pending_slots, side_nee
 pub(crate) use strip::safe_id;
 
 /// Shared panel spring matching `view/sidebar.rs::SIDEBAR_SPRING` and `panel-motion.ts`.
-pub const SIDE_SPRING: Spring = Spring::new(0.3, 0.0);
+/// Smooth panel slide spring (260 ms, critically damped — shared by side panel, sidebar, and drawers).
+pub const SIDE_SPRING: Spring = Spring::new(0.26, 0.0);
 /// How long a SIDE_SPRING flight takes to come wholly to rest, its last stretch far under a
 /// thousandth of a point, so what changes once it lands changes out of sight.
 pub const SIDE_REST: f64 = 1.0;
@@ -106,7 +107,7 @@ fn side_toggle_shell(host: &dyn PanelsHost, p: &Pal) -> Option<El> {
     let open = side_open(host);
     let laid_w = host.side().laid_w.get();
     let in_strip = open && !crate::width::side_bar_hidden(host) && session_row_available(host, laid_w) > 0.0;
-    // On the session header's and strip's centre line, 12 pt inside the card's end edge (`8 + 12 = 20`).
+    // On the session header's and strip's centre line, `HEADER_INSET` inside the card's top and end edges.
     // When the side region is open without a tab bar (sole-tab compact strip), slide inward on
     // `SIDE_SPRING` along the chat panel's end edge.
     let side_offset = if open && !in_strip {
@@ -116,9 +117,10 @@ fn side_toggle_shell(host: &dyn PanelsHost, p: &Pal) -> Option<El> {
     };
     let sw = opencode_ui::style::settled_software();
     let icon_fade: Anim = if sw { INSTANT } else { SIDE_SPRING.into() };
+    let inset = opencode_ui::style::HEADER_INSET;
     let mut toggle = el()
         .key("side-toggle")
-        .pin(None, Some(host.panel_chrome().top + 10.0), Some(20.0 + side_offset), None)
+        .pin(None, Some(host.panel_chrome().top + inset), Some(opencode_ui::style::SHELL_INSET + inset + side_offset), None)
         .motion(if sw { Spring::NONE } else { SIDE_SPRING })
         .help(opencode_i18n::t!("command.review.toggle"))
         .help_keys(Bind::SideToggle.keycaps())
@@ -219,7 +221,8 @@ pub fn resize_handle<H: PanelsHost + 'static>(host: &H, _p: &Pal, zoomed_w: f32)
     if side_w <= 0.0 {
         return markers;
     }
-    let exact_x = (zoomed_w - side_w - 16.0).max(0.0);
+    // The 8 pt handle straddles the divider.
+    let exact_x = (zoomed_w - side_w - 4.0).max(0.0);
     // Hold the invisible captured handle's laid-out `x` steady while a horizontal drag runs via
     // `El::live_width` + `Tx::live_only()` so debug `live_only` verification sees matching rects;
     // lands on the exact new edge on `Phase::Up`.
@@ -239,7 +242,7 @@ pub fn resize_handle<H: PanelsHost + 'static>(host: &H, _p: &Pal, zoomed_w: f32)
     let max = chat_width_max(host, zoomed_w);
     Some(
         el().key("side-resize")
-            .pin(Some(x), Some(host.panel_chrome().top), None, Some(8.0))
+            .pin(Some(x), Some(host.panel_chrome().top), None, Some(0.0))
             .w(8.0)
             .children(markers)
             .cursor(Cursor::ResizeColumn)

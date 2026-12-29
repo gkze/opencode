@@ -142,9 +142,9 @@ impl Insets {
         let panel_mb = if narrow_bleed_x {
             0.0
         } else if chrome.bottom {
-            8.0 + chrome.foot()
+            chrome.foot()
         } else {
-            (8.0 - self.bar_inset_b).max(0.0)
+            0.0
         };
         let panel_pb = if !panel_bleed_bottom {
             0.0
