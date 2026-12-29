@@ -70,7 +70,7 @@ pub(super) fn open_tabs_sessions_stamp(s: &App, include_pins: bool) -> u64 {
 /// slot/route/icon lookups and can memoize per-tab avatars and tab slots.
 #[derive(Clone, Copy)]
 pub(super) struct StripCtx<'a> {
-    pub pal_key: (usize, u64, bool, bool, bool, u16),
+    pub pal_key: (usize, u64, bool, bool, bool, u32),
     pub icons_ver: (u64, u64),
     pub scale_bits: u32,
     pub locale_id: &'static str,

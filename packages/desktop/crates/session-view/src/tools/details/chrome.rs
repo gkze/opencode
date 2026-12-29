@@ -9,13 +9,13 @@ use rune::{El, Spring, TextStyle, col, el, icon, row, text};
 
 use super::zone::{OversizedZone, SheetPal, ZoneContent, ZoneSpec, split_height};
 use super::{
-    BAR_GUTTER, CODE_FONT, CODE_PL, CODE_PR, Details, FOLD_H, GUTTER_FONT, HEADER_H, LINE_H, MAX_SYNTAX_BYTES, Metrics,
-    OVERSIZED_BANNER_H, PAD_Y, PreparedDetails, RADIUS, STATUS_FONT, Shown, TITLE_FONT, calls,
+    BAR_GUTTER, CODE_PL, CODE_PR, Details, FOLD_H, HEADER_H, MAX_SYNTAX_BYTES, Metrics, OVERSIZED_BANNER_H, PAD_Y,
+    PreparedDetails, RADIUS, STATUS_FONT, Shown, TITLE_FONT, calls, code_font, gutter_font, line_h,
 };
 use crate::focus::FocusExt;
 use crate::palette::{Elevate as _, Pal};
 use crate::scroller::{border_width, device_scale};
-use crate::style::{TOOL_CODE, activity_ring_sized};
+use crate::style::{activity_ring_sized, tool_code_font};
 use opencode_kit::model::ToolStatus;
 
 pub(super) struct SheetSize {
@@ -30,7 +30,7 @@ pub(super) struct SheetSize {
 struct CharWidths {
     font_epoch: u64,
     scale_bits: u32,
-    readability: u16,
+    readability: u32,
     code_font: TextStyle,
     gutter_font: TextStyle,
     ch: f32,
@@ -73,7 +73,7 @@ fn char_widths(code_font: TextStyle, gutter_font: TextStyle) -> (f32, f32, u64) 
 pub(super) fn sheet_size(win_w: f32, win_h: f32) -> SheetSize {
     let size = crate::dialog::DialogSize::Large;
     let w = size.width(win_w);
-    let (ch, gutter_ch, font_epoch) = char_widths(CODE_FONT, GUTTER_FONT);
+    let (ch, gutter_ch, font_epoch) = char_widths(code_font(), gutter_font());
     SheetSize {
         w,
         max_dialog_h: size.height(win_h),
@@ -117,7 +117,8 @@ pub(super) struct Heights {
 
 #[inline(never)]
 pub(super) fn heights(prep: &PreparedDetails, size: &SheetSize, f: &Folds, calls_natural: Option<f32>) -> Heights {
-    let natural_h = |rows: usize| 2.0 * PAD_Y + rows as f32 * LINE_H;
+    let lh = line_h();
+    let natural_h = |rows: usize| 2.0 * PAD_Y + rows as f32 * lh;
     let folds = usize::from(f.has_result && f.has_code) + usize::from(f.calls_row);
     let avail = size.max_dialog_h - HEADER_H - size.hairline - folds as f32 * (FOLD_H + size.hairline);
     let calls = calls_natural.map(|h| h.min((avail * 0.4).floor()));
@@ -239,9 +240,9 @@ fn header_frame(p: &Pal, sp: &SheetPal, d: &Details, close_btn: El) -> El {
     let named = calls::named(&d.calls).map(|c| {
         let ink = if c.failed { p.danger } else { p.muted };
         let mut call = row().key("named-call").gap(8.0).center_y().shrink().min_w(0.0)
-            .child(text(&*c.tool).font(TOOL_CODE).color(ink));
+            .child(text(&*c.tool).font(tool_code_font()).color(ink));
         if let Some(t) = c.title.as_deref() {
-            call = call.child(text(t).font(TOOL_CODE).color(if c.failed { p.danger } else { p.faint }).truncate_fade().shrink().min_w(0.0));
+            call = call.child(text(t).font(tool_code_font()).color(if c.failed { p.danger } else { p.faint }).truncate_fade().shrink().min_w(0.0));
         }
         call
     });

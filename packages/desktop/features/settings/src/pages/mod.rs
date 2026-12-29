@@ -676,7 +676,7 @@ pub fn no_results_words(p: &Pal, query: &str) -> Vec<El> {
 }
 
 /// Compact hash key for palette and readability state shared across Settings memos.
-pub(crate) fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u16) {
+pub(crate) fn pal_key(p: &Pal) -> (usize, u64, bool, bool, bool, u32) {
     (p.theme, p.generation, p.dark, p.forced, p.readable, opencode_ui::readability::stamp())
 }
 
