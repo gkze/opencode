@@ -28,8 +28,8 @@ pub(crate) use pinned::{PinActions, PinDetails, PinTitle};
 use items::{SUB_META, session_project, status_mark};
 use nesting::{Nesting, guides, nesting_of, row_start, stem};
 
-/// Side tabs' rows sit 3 pt apart (`SLOT_H`, `sections/model.rs`); Recent's match.
-pub(super) const ROW_GAP: f32 = 3.0;
+/// Side tabs' rows sit 1 pt apart for tighter Grok Build list density; Recent's match.
+pub(super) const ROW_GAP: f32 = 1.0;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_row(
@@ -459,6 +459,8 @@ fn render_session_row(
 
             let sel_press = format!("nav:{}", sr.session.key);
             let sel_ctx = sel_press.clone();
+            let preview_id = sel_press.clone();
+            let preview_anchor = row_key.to_owned();
             let uid_press = sr.uid().to_owned();
             let row_el = row()
                 .key(row_key.to_owned())
@@ -507,11 +509,14 @@ fn render_session_row(
                         tx.instant();
                         s.begin_rename(&Target::on(&srv_rename, &id_rename, Spot::Tab));
                     })
+                    .on_pointer_move_local(|s: &mut App, p: rune::PointerEvent, tx: &mut Tx| {
+                        s.preview_pointer_moved([p.window_x, p.window_y], tx);
+                    })
                     .on_hover_change(move |s: &mut App, inside, tx: &mut Tx| {
-                        tx.live_only();
                         if srv_hover == *crate::servers::runtime::active(s) {
                             s.hover_prefetch(&id_hover, inside, tx);
                         }
+                        s.preview_hover_at(&preview_id, &preview_anchor, inside, tx);
                     })
                     .on_secondary_press(move |s: &mut App, press, tx| {
                         if crate::view::sidebar::selection::handle_context_menu(s, &sel_ctx, press, tx) {

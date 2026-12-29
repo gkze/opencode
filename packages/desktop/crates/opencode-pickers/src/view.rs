@@ -129,6 +129,21 @@ pub fn trigger<S: PickerHost>(
     chevron: bool,
 ) -> El {
     let open = s.pickers().target.is_none() && s.pickers().open() == Some(kind);
+    let color = if kind == Kind::Agent && p.catppuccin_accents() {
+        if label.eq_ignore_ascii_case("plan") {
+            p.avatars[5].1
+        } else if label.eq_ignore_ascii_case("review") {
+            p.avatars[3].1
+        } else if label.eq_ignore_ascii_case("writer") || label.eq_ignore_ascii_case("docs") {
+            p.avatars[7].1
+        } else if label.eq_ignore_ascii_case("explore") || label.eq_ignore_ascii_case("ask") {
+            if p.dark { p.avatars[1].1 } else { p.avatars[7].1 }
+        } else {
+            p.accent
+        }
+    } else {
+        color
+    };
     wrap(
         s,
         p,

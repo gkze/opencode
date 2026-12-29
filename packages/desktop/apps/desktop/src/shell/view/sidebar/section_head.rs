@@ -10,10 +10,10 @@ pub(crate) const LABEL: TextStyle = UI;
 pub(crate) const H: f32 = 28.0;
 pub(crate) const RADIUS: f32 = 6.0;
 /// Whitespace separating global nav actions from `Sessions` (wider than `GROUP_GAP`).
-pub(crate) const NAV_GAP: f32 = 20.0;
+pub(crate) const NAV_GAP: f32 = 12.0;
 /// Space below `list_header` (`Sessions` / `Projects`), matching `ROW_GAP` and Recent's
 /// `Projects` header gap so Manual and Recent lay out identically.
-pub(crate) const LIST_HEADER_GAP: f32 = 3.0;
+pub(crate) const LIST_HEADER_GAP: f32 = 2.0;
 /// Space above every section after the first (matching `opencode_runtime::sections::model::SECTION_GAP`).
 pub(crate) const GROUP_GAP: f32 = 18.0;
 /// Gap between a project header and its first session (matches `ROW_GAP` so toggling grouping

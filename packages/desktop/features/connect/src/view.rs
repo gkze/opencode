@@ -355,7 +355,7 @@ fn crumb<H: ConnectHost + 'static>(content: El, key: &'static str, name: String,
 #[inline(never)]
 fn named_crumb_face(p: &Pal, id: &str, name: &str, last: bool) -> El {
     let label = if last { text(name.to_owned()).font(BODY_MED).color(p.text) } else { text(name.to_owned()).font(TITLE).color(p.faint) };
-    row().shrink().min_w(0.0).gap(6.0).center_y().child(ui::provider_mark(id, p.icon)).child(label.truncate())
+    row().shrink().min_w(0.0).gap(6.0).center_y().child(ui::provider_mark_for(p, id, p.icon)).child(label.truncate())
 }
 
 fn header<H: ConnectHost + 'static>(s: &H, open: &Open, p: &Pal, frame: Frame) -> El {
@@ -524,7 +524,7 @@ fn build_provider_row_shell(p: &Pal, r: &Row, active: bool) -> El {
         .focus_inset(p)
         .fill(if active { p.hover } else { Color::TRANSPARENT })
         .transition(Transition::none())
-        .child(ui::provider_mark(&r.id, p.icon).opacity(if r.disabled { 0.5 } else { 1.0 }))
+        .child(ui::provider_mark_for(p, &r.id, p.icon).opacity(if r.disabled { 0.5 } else { 1.0 }))
         .child(text(r.name.clone()).font(BODY).color(ink).shrink().min_w(0.0).truncate());
     if r.disabled {
         return e.child(text(opencode_i18n::t!("dialog.provider.environmentOnly")).font(BODY).color(p.faint).shrink().truncate());

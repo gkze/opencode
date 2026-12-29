@@ -269,8 +269,9 @@ fn card_body_unkeyed(content: &CardContent, p: &Pal) -> El {
         .a11y_hidden()
         .padding(PAD)
         .gap(GAP)
-        .radius(6.0)
+        .radius(10.0)
         .fill(p.bg_base)
+        .border(0.5, p.border)
         .transition(rune::Transition::none())
         .motion(Spring::NONE)
         .child(

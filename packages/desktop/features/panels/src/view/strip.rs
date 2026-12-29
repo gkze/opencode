@@ -22,7 +22,7 @@ use crate::state::{
 
 use trigger::{CloseSpec, new_tab_trigger, tab_trigger};
 pub use widths::TAB_UI;
-use widths::{TAB_MIN_W, TAB_SMALL, new_tab_natural, strip_widths, tab_natural};
+use widths::{TAB_H, TAB_MIN_W, TAB_SMALL, new_tab_natural, strip_widths, tab_natural};
 
 /// Inline-start/end scroll-fade width (`tab-strip-scroll.ts`).
 const FADE: f32 = 24.0;
@@ -156,15 +156,16 @@ fn prepare_tab_bar(
     in_strip: bool,
     focused: bool,
 ) -> TabBarPrep {
-    // Desktop's panel strip (`tabs.css`, `#review-panel` / `#bottom-panel`): 28 tall tabs 8 apart
-    // from a 12 inset, the "+" after the last. The tabs share the room evenly, none wider than
-    // its content nor narrower than 72 (`tabs.css:501`); past that the strip scrolls, the "+"
-    // staying at its end, and each edge feathers by as much as is scrolled past it, up to 24
-    // (`tab-strip-scroll.ts`).
+    // Desktop's panel strip (`tabs.css`, `#review-panel` / `#bottom-panel`): 24 tall tabs 8 apart
+    // from a `HEADER_INSET` inset, the "+" after the last. The tabs share the room evenly,
+    // none wider than its content nor narrower than 72 (`tabs.css:501`); past that the strip
+    // scrolls, the "+" staying at its end, and each edge feathers by as much as is scrolled past
+    // it, up to 24 (`tab-strip-scroll.ts`).
     let keys = pane_keys(pane);
     let controls = pane == SessionPane::Bottom || reserve_toggle;
     let lead_inset = if pane == SessionPane::Side && !compact { host.panel_chrome().lead_inset } else { 0.0 };
-    let room = pane_w - 24.0 - lead_inset - if controls { 36.0 } else { 0.0 } - 36.0;
+    let pad_x = if compact { 8.0 } else { opencode_ui::style::HEADER_INSET };
+    let room = pane_w - 2.0 * pad_x - lead_inset - if controls { 36.0 } else { 0.0 } - 36.0;
     let new_natural = new_tab_natural();
     let active_of =
         |e: &ResolvedEntry| shown_new_id.is_none() && pane_active == Some(e.key.as_str());
@@ -230,7 +231,7 @@ fn tab_viewport_base(
     let (start_cb, end_cb) = (start_fade.clone(), end_fade.clone());
     let viewport = row()
         .key(scroll_key)
-        .h(28.0)
+        .h(TAB_H)
         .shrink()
         .min_w(0.0)
         .scroll_x()
@@ -361,7 +362,7 @@ fn assemble_tab_bar(
         .a11y_hidden();
     let viewport_frame = row()
         .key(keys.frame)
-        .h(28.0)
+        .h(TAB_H)
         .shrink()
         .min_w(0.0)
         .child(viewport)
@@ -372,9 +373,9 @@ fn assemble_tab_bar(
     let bar_h = if compact {
         crate::width::COMPACT_BOTTOM_BAR_H
     } else {
-        48.0
+        opencode_ui::style::HEADER_H
     };
-    let pad_x = if compact { 8.0 } else { 12.0 };
+    let pad_x = if compact { 8.0 } else { opencode_ui::style::HEADER_INSET };
     let gap = if compact { 4.0 } else { 8.0 };
     let controls = (!end_slots.is_empty() || trailing.is_some()).then(|| {
         row()
@@ -391,6 +392,7 @@ fn assemble_tab_bar(
         .pr(pad_x)
         .gap(gap)
         .center_y()
+        .border_sides([0.0, 0.0, 0.5, 0.0], p.border_muted)
         .child(strip)
         .children(controls)
 }
