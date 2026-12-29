@@ -91,7 +91,7 @@ impl SessionCache {
             .saturating_add(self.all_projects_key.capacity().saturating_mul(std::mem::size_of::<(ServerKey, ProjectStamp)>()))
             .saturating_add(self.servers.capacity().saturating_mul(std::mem::size_of::<ServerKey>() + std::mem::size_of::<ServerSessionCache>() + 1));
         if let Some(map) = &self.subagents_map {
-            total = total.saturating_add(super::subagents_rc_bytes(map, seen_bytes));
+            total = total.saturating_add(super::keyed_rc_bytes(map, seen_bytes));
         }
         let bucket = std::mem::size_of::<SharedStr>() + std::mem::size_of::<CachedSession>() + 1;
         for sc in self.servers.values() {
@@ -779,6 +779,7 @@ pub fn collect_input(s: &App) -> ViewInput {
         servers: SharedSlice::from(servers),
         projects,
         collapsed: nav_state.collapsed.share(),
+        expanded_limits: nav_state.expanded_limits.share(),
         subagents,
         user_sections: crate::tabs::sections::state(s)
             .doc

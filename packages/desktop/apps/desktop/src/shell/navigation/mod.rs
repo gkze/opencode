@@ -145,6 +145,7 @@ pub(crate) enum DeferredFocus {
 #[derive(Default)]
 pub struct NavState {
     pub collapsed: model::Shared<HashSet<String>>,
+    pub expanded_limits: model::Shared<HashMap<String, usize>>,
     pub subagents: Vec<(String, model::SubagentView)>,
     pub layout_editor: Option<RowLayout>,
     pub(crate) reply_prune_stamp: std::cell::Cell<Option<ReplyPruneStamp>>,
@@ -232,12 +233,12 @@ pub(crate) fn state_mut(s: &mut App) -> &mut NavState {
 }
 
 #[cfg(feature = "perf-monitor")]
-pub(super) fn subagents_rc_bytes(map: &Rc<HashMap<String, model::SubagentView>>, seen_bytes: &mut HashSet<usize>) -> usize {
+pub(super) fn keyed_rc_bytes<V>(map: &Rc<HashMap<String, V>>, seen_bytes: &mut HashSet<usize>) -> usize {
     if !seen_bytes.insert(Rc::as_ptr(map).addr()) {
         return 0;
     }
-    let mut total = size_of::<HashMap<String, model::SubagentView>>()
-        .saturating_add(map.capacity().saturating_mul(size_of::<String>() + size_of::<model::SubagentView>() + 1));
+    let mut total = size_of::<HashMap<String, V>>()
+        .saturating_add(map.capacity().saturating_mul(size_of::<String>() + size_of::<V>() + 1));
     for k in map.keys() {
         total = total.saturating_add(k.capacity());
     }
@@ -285,7 +286,7 @@ fn section_rc_bytes(sec: &Rc<model::Section>, seen_bytes: &mut HashSet<usize>) -
     }
     let mut total = size_of::<model::Section>()
         .saturating_add(sec.id.capacity())
-        .saturating_add(sec.vhdr_key.capacity())
+        .saturating_add(sec.vhdr_key.capacity() + sec.vfooter_key.capacity())
         .saturating_add(sec.rows.capacity().saturating_mul(size_of::<model::Row>()))
         .saturating_add(section_keys_rc_bytes(&sec.hidden_sessions, seen_bytes))
         .saturating_add(section_keys_rc_bytes(&sec.unread, seen_bytes))
@@ -328,7 +329,7 @@ fn section_rc_bytes(sec: &Rc<model::Section>, seen_bytes: &mut HashSet<usize>) -
 
 impl NavState {
     /// Approximate heap bytes owned by `NavState` (`session_cache`, `view_cache`,
-    /// `collapsed`, `subagents`, and `deferred_focus`), deduplicating shared
+    /// `collapsed`, `expanded_limits`, `subagents`, and `deferred_focus`), deduplicating shared
     /// `Rc` handles against `seen_bytes`.
     #[cfg(feature = "perf-monitor")]
     pub(crate) fn estimated_bytes(&self, seen_bytes: &mut HashSet<usize>) -> usize {
@@ -336,7 +337,7 @@ impl NavState {
             .session_cache
             .try_borrow()
             .map_or(0, |cache| cache.estimated_bytes(seen_bytes))
-            .saturating_add(collapsed_rc_bytes(self.collapsed.as_rc(), seen_bytes))
+            .saturating_add(collapsed_rc_bytes(self.collapsed.as_rc(), seen_bytes)).saturating_add(keyed_rc_bytes(self.expanded_limits.as_rc(), seen_bytes))
             .saturating_add(self.subagents.capacity().saturating_mul(size_of::<(String, model::SubagentView)>()));
         for (k, _) in &self.subagents {
             total = total.saturating_add(k.capacity());
@@ -356,7 +357,7 @@ impl NavState {
                     .saturating_add(input.selected.as_ref().map_or(0, String::capacity))
                     .saturating_add(source::nav_projects_rc_bytes(Some(&input.projects), seen_bytes))
                     .saturating_add(collapsed_rc_bytes(&input.collapsed, seen_bytes))
-                    .saturating_add(subagents_rc_bytes(&input.subagents, seen_bytes));
+                    .saturating_add(keyed_rc_bytes(&input.subagents, seen_bytes)).saturating_add(keyed_rc_bytes(&input.expanded_limits, seen_bytes));
                 if seen_bytes.insert(Rc::as_ptr(input.sessions.as_rc()).cast::<()>().addr()) {
                     total = total.saturating_add(input.sessions.len().saturating_mul(size_of::<Rc<model::NavSession>>()));
                     for s in &input.sessions {
@@ -411,9 +412,8 @@ fn focus_in_panes(tx: &rune::Tx) -> bool {
         f == "nav-sessions-panes"
             || f.starts_with("nav-row-")
             || f.starts_with("nav-draft-")
-            || f.starts_with("nav-sec-hdr-")
-            || f.starts_with("nav-sub-more-")
-            || f.starts_with("nav-sub-toggle-")
+            || f.starts_with("nav-sec-")
+            || f.starts_with("nav-sub-")
     })
 }
 
