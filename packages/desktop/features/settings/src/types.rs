@@ -10,6 +10,8 @@ use rune::{FontSmoothing, SmoothingSupport};
 
 pub use opencode_runtime::{DockPlacement, NotifyKind, NotifyKinds, ZOOM_LEVELS, ZOOM_MAX, ZOOM_MIN, step_zoom};
 
+pub use opencode_ui::readability::{FONT_SIZE_DEFAULT, FONT_SIZE_MAX, FONT_SIZE_MIN, clamp_font_size};
+
 use crate::prefs::named_enum;
 
 named_enum! {

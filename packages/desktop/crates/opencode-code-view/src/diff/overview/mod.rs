@@ -409,7 +409,7 @@ impl DiffOverview {
         if rail_h <= 1.0 || total == 0 { return; }
         let vis = ops::visible_rows(st);
         let (start, end) = if vis.is_empty() {
-            (0, ((rail_h / crate::LINE_H).ceil() as usize).clamp(1, total))
+            (0, ((rail_h / crate::line_h()).ceil() as usize).clamp(1, total))
         } else {
             (vis.start.min(total), vis.end.min(total))
         };
@@ -423,7 +423,7 @@ impl DiffOverview {
         if rail_h <= 1.0 || total == 0 { return; }
         let vis = ops::visible_rows(st);
         let span = if vis.is_empty() {
-            ((rail_h / crate::LINE_H).ceil() as usize).clamp(1, total)
+            ((rail_h / crate::line_h()).ceil() as usize).clamp(1, total)
         } else {
             vis.len().clamp(1, total)
         };
@@ -486,7 +486,7 @@ impl DiffOverview {
         let (start, end) = if vis.is_empty() {
             (
                 0,
-                ((rail_h / crate::LINE_H).ceil() as usize).clamp(1, total),
+                ((rail_h / crate::line_h()).ceil() as usize).clamp(1, total),
             )
         } else {
             (vis.start.min(total), vis.end.min(total))
