@@ -388,7 +388,7 @@ pub(super) fn open_file_diff(
         && let Some(sid) = s.active_session_id().map(str::to_owned)
     {
         const STICK_BUFFER: f32 = 64.0;
-        let keep = ((vh + STICK_BUFFER) / crate::tools::DIFF_ROW_H).ceil().max(1.0) as usize;
+        let keep = ((vh + STICK_BUFFER) / crate::tools::diff_row_h()).ceil().max(1.0) as usize;
         let now = s.clock();
         let until = now + shut_secs(s.knobs());
         let fx = s.expanded_mut().step_for(

@@ -10,7 +10,7 @@ use rustc_hash::FxHasher;
 use super::band::{DiffEntry, band_el, band_memo_hash, max_unwrapped_cols, plan_entries};
 use super::keys::StackRowKey;
 use super::ops::DiffOps;
-use super::{DiffTail, Look, ROW, VIRTUAL, VirtualItems, gap_is_open, gap_key_for, language, resolve_items};
+use super::{DiffTail, Look, VIRTUAL, VirtualItems, gap_is_open, gap_key_for, language, resolve_items};
 use super::super::diff_cache::{self, GapSpan, Item, PlanKey, PlanWeights, PreparedDiff};
 use crate::palette::Pal;
 
@@ -201,7 +201,7 @@ fn view_inner_impl(
         if look.assistive { out = out.role("list").label_static(opencode_i18n::t!("rune.diff.label")); }
         if tail.keep.is_some() {
             let shift = if !tail.active && skip_entries > 0 {
-                -(tail_rows(&entries, skip_entries) as f32 * ROW)
+                -(tail_rows(&entries, skip_entries) as f32 * look.row_h)
             } else {
                 0.0
             };
@@ -230,7 +230,7 @@ fn view_inner_impl(
         };
         s.set_tail_group(tail.session, tail.disc_key, skip_entries, tail.rise, path);
     }
-    let closing_shift = if !tail.active && skip_entries > 0 { -(tail_rows(&entries, skip_entries) as f32 * ROW) } else { 0.0 };
+    let closing_shift = if !tail.active && skip_entries > 0 { -(tail_rows(&entries, skip_entries) as f32 * look.row_h) } else { 0.0 };
     let build_inline = || {
         let (patch_hash, last_idx) = (prepared.rows_version(), entries.len().saturating_sub(1));
         let mut inner = col().w_full();
@@ -424,7 +424,7 @@ mod split_bridge {
     use rune_kit::diff::FileDiff;
 
     use super::super::DiffTail;
-    use super::super::ROW;
+    use super::super::row_h;
     use super::super::band::DiffEntry;
     use super::super::ops::DiffOps;
     use super::super::super::diff_cache::{Item, PreparedDiff, file_gaps};
@@ -579,10 +579,11 @@ mod split_bridge {
         assistive: bool,
         state: DiffRenderLoadState,
     ) -> El {
+        let rh = row_h();
         let mut header = row()
             .key("hdr")
             .w_full()
-            .h(ROW)
+            .h(rh)
             .px(12.0)
             .gap(8.0)
             .center_y()
@@ -604,7 +605,7 @@ mod split_bridge {
             DiffRenderLoadState::Idle | DiffRenderLoadState::Loading | DiffRenderLoadState::Ready => header
                 .child(text(opencode_i18n::t!("common.loading")).key("status").font(UI).color(p.faint)),
         };
-        let min_h = if failed { ROW } else { (est_rows as f32) * ROW };
+        let min_h = if failed { rh } else { (est_rows as f32) * rh };
         let mut out = col().w_full().min_h(min_h).fill(p.code_bg).child(header);
         if !failed {
             const BARS: [(&str, f32); 5] = [
@@ -620,7 +621,7 @@ mod split_bridge {
                     row()
                         .key(key)
                         .w_full()
-                        .h(ROW)
+                        .h(rh)
                         .px(12.0)
                         .center_y()
                         .child(el().w(w).shrink().min_w(0.0).h(10.0).radius(4.0).fill(bar_color)),

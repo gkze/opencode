@@ -18,7 +18,7 @@ use super::{
     state_row_key_into, style_narrow_code_text,
 };
 use crate::notes::{Handoff, LineNotes, diff_range};
-use crate::{BAR_W, CodeLook, GAP_H, HEADER_H, LINE_H, NOTE_H, expand_tabs};
+use crate::{BAR_W, CodeLook, GAP_H, HEADER_H, NOTE_H, expand_tabs};
 
 type NotesWithPath<S> = Option<(Rc<dyn LineNotes<S>>, Rc<str>)>;
 
@@ -227,7 +227,7 @@ fn build_narrow_line_inner(cfg: &NarrowRowCfg<'_>, doc: &DiffDocState, path: &st
     let (bg, fg) = (if selected { l.selected } else { tint.map_or(l.bg, |t| t.line) }, if selected { l.selected_number } else { tint.map_or(l.faint, |t| t.number) });
     let path_rc = ops.share_path(path);
     let mut num_buf = [0u8; 16];
-    let mut num = row().key("nn").w(gutter).min_h(LINE_H).self_stretch().pr(l.adv).justify_end().items_start()
+    let mut num = row().key("nn").w(gutter).min_h(crate::line_h()).self_stretch().pr(l.adv).justify_end().items_start()
         .children(tint.map(|t| el().key("bar").absolute(0.0, 0.0).w(BAR_W).h_full().fill(t.bar)))
         .children(line_no.map(|n| text(fmt_u32(n, &mut num_buf)).font(l.mono).color(fg)));
     if let Some(at) = line_no.map(|n| LineRef::new(side, n)) { num = ops.wire_drag(num, meta.file, idx, at, path_rc.clone()); }
@@ -270,7 +270,7 @@ fn build_narrow_line_inner(cfg: &NarrowRowCfg<'_>, doc: &DiffDocState, path: &st
     if let Some(n) = line_no { ct = ct.key(crate::notes::text_key(meta.file, Some(side), n)); }
     let mut code = col().key("code").grow(1.0).px(l.adv).child(ct).children(no_nl.then(|| text(opencode_i18n::t!("rune.diff.noNewline")).font(l.mono).color(l.plain).opacity(0.6).key("eof")));
     if wrap { code = code.min_w(0.0); }
-    let mut line_el = row().w_full().min_h(LINE_H).items_start().fill(bg).child(num).child(code);
+    let mut line_el = row().w_full().min_h(crate::line_h()).items_start().fill(bg).child(num).child(code);
     if let (Some(ln), Some(po)) = (line_no, path_rc.as_ref()) && !ops.plus_quiet_on(path) {
         let comment_label = format!("{}: {path}:{ln}", opencode_i18n::t!("ui.lineComment.add"));
         line_el = line_el.hover_group().children(ops.plus_button(gutter, &comment_label, Rc::clone(po), side, ln));
@@ -294,7 +294,7 @@ fn build_narrow_line_inner(cfg: &NarrowRowCfg<'_>, doc: &DiffDocState, path: &st
     }
     let needs_height = wrap || has_items || no_nl || crate::file::view::line_may_break_vertically(line_text, crate::file::view::MAX_SHAPED_LINE_BYTES);
     if !needs_height && !doc.heights.is_empty() {
-        doc.heights.record(raw, LINE_H);
+        doc.heights.record(raw, crate::line_h());
     }
     ops.wire_line_key_and_height(stopped, meta, side, line_no, path_rc, needs_height)
 }
@@ -356,7 +356,7 @@ fn narrow_row_from(doc: &DiffDocState, from: usize, mut y: f32) -> usize {
     let mut r = from.min(max_r);
     let est = |i: usize, buf: &mut [u8; 32]| {
         if !doc.heights.is_empty() && let Some(k) = state_row_key_into(doc, i, buf) && let Some(h) = doc.heights.get(k) { return h; }
-        match state_ops::row_meta(&doc.state, i).map(|m| m.kind) { Some(DiffRowKind::FileHeader) => HEADER_H, Some(DiffRowKind::FileNote) => NOTE_H, Some(DiffRowKind::Gap(_)) => GAP_H, _ => LINE_H }
+        match state_ops::row_meta(&doc.state, i).map(|m| m.kind) { Some(DiffRowKind::FileHeader) => HEADER_H, Some(DiffRowKind::FileNote) => NOTE_H, Some(DiffRowKind::Gap(_)) => GAP_H, _ => crate::line_h() }
     };
     while y < 0.0 && r > 0 { r -= 1; y += est(r, &mut buf); }
     while r < max_r { let h = est(r, &mut buf); if y < h { break; } y -= h; r += 1; }
