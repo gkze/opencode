@@ -454,7 +454,7 @@ fn file_item_inner(
             let fb_kind = if ds.is_empty() { kind } else { Kind::Update };
             lines = lines.saturating_add(s.fallback_estimated_lines(cx.session, msg, item.path, fb_kind));
         }
-        lines as f32 * diff::ROW
+        lines as f32 * diff::row_h()
     } else {
         0.0
     };

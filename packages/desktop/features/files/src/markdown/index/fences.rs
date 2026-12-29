@@ -8,7 +8,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use opencode_ui::palette::{Pal, kit};
-use opencode_ui::style::{CODE, UI_SMALL, text_mark};
+use opencode_ui::style::{UI_SMALL, code_font, text_mark};
 use rune::{Color, Direction, El, TextHighlight, Tx, col, el, icon, rich, row, text};
 use rune_kit::markdown::Block;
 use rune_kit::syntax::{SyntaxTheme, known};
@@ -29,8 +29,6 @@ pub(in crate::markdown) use cache::tall_store;
 pub(in crate::markdown) const MIN_SPLIT_FENCE_LINES: usize = 64;
 /// Lines per virtualized fence band piece.
 pub(in crate::markdown) const FENCE_BAND_LINES: usize = 48;
-/// Lower-bound monospace line height in points matching `opencode_ui::style::CODE` (`lh(20.0)`).
-pub(in crate::markdown) const FENCE_LINE_MIN_H: f32 = 20.0;
 /// Top/bottom code-frame padding in points matching `MarkdownStyle::code_block_pad`.
 pub(in crate::markdown) const FENCE_PAD_Y: f32 = 12.0;
 
@@ -199,7 +197,7 @@ fn try_push_split_fence_impl(
         let piece_top = if is_top { top_margin } else { 0.0 };
         let pad =
             if is_top { FENCE_PAD_Y } else { 0.0 } + if is_bottom { FENCE_PAD_Y } else { 0.0 };
-        let piece_min = (piece_top + pad + (line_count as f32) * FENCE_LINE_MIN_H).max(1.0);
+        let piece_min = (piece_top + pad + (line_count as f32) * code_font().line_px()).max(1.0);
         rows.push(RowEntry {
             src_start: piece.start as u32,
             src_end: piece.end as u32,
@@ -452,7 +450,7 @@ fn render_piece_inner(
             col().w_full().px(12.0).child(
                 selectable_fence_text(code_el, p.selection)
                     .w_full()
-                    .font(CODE)
+                    .font(code_font())
                     .color(ink)
                     .by_line()
                     .wrap_anywhere()
@@ -611,7 +609,7 @@ fn render_diff_band(
         let shown = if line.is_empty() { " " } else { line };
         let line_el = selectable_fence_text(text(shown), p.selection)
             .w_full()
-            .font(CODE)
+            .font(code_font())
             .color(ink)
             .wrap_anywhere()
             .text_highlights(line_hl)

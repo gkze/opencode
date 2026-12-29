@@ -23,7 +23,7 @@ pub(super) use text_scan::{
 const MIN_ESTIMATE_COL_W: f32 = 160.0;
 const MIN_ROW_ESTIMATE: f32 = PROSE_LINE_H;
 const MAX_ESTIMATE: f32 = 4096.0;
-// Conservative per-line floors (pt), strictly below actual typography:
+// Conservative per-line floors (pt), strictly below actual typography at the default type settings:
 // prose `MD` 22.4 / `MD_H` 21.0..25.5 (>= 19.0 pt after `prose_bottom_trim`),
 // code `CODE` 20.0 (+24 pad omitted), table header 34.0 / body 36.0, bubble `BUBBLE` 21.0 (+16 pad).
 const PROSE_LINE_H: f32 = 18.0;
@@ -202,7 +202,8 @@ pub(super) fn cache_bytes() -> usize {
 pub(super) fn estimate<S: TimelineHost>(
     s: &S, t: &Transcript, r: &RowSpec, col_w: f32, fold_user: bool, wrap_code: bool, settling_row: Option<&str>,
 ) -> Option<f32> {
-    inner::estimate(s, t, r, col_w, fold_user, wrap_code, settling_row)
+    // Scaled out here because the caches below are not keyed by the user's type settings.
+    inner::estimate(s, t, r, col_w, fold_user, wrap_code, settling_row).map(|h| h * opencode_ui::readability::line_floor_scale())
 }
 
 
