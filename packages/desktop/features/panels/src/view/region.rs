@@ -354,8 +354,10 @@ fn side_region_inner(
     if !shown {
         outer = outer.a11y_hidden();
     }
+    let left_border = !host.side().expand.shows_full_panel()
+        || (host.panel_header_window_drag() && host.expanded_leading_inset() == 0.0);
     let card = prep.on_session.then(|| {
-        let mut card = side_ops.wire_drawn_layout(side_card_base(p, prep.col_open));
+        let mut card = side_ops.wire_drawn_layout(side_card_base(p, prep.col_open, left_border));
         if side_mounted(host)
             && let Some(body) = side_ops.open_side_body(
                 p,

@@ -1,5 +1,6 @@
 //! Pane tab strip (`tab_bar`), tab triggers, New tab triggers, close button, and strip width layout.
 
+mod expand;
 mod trigger;
 mod widths;
 
@@ -17,9 +18,11 @@ use crate::drag::side_tab_gesture;
 use crate::host::PanelsHost;
 use crate::state::{
     FocusMode, NewTabEntry, ResolvedEntry, SideMenu, StripScroll, close_side_tab,
-    release_pane_width_hold, toggle_bottom_region,
+    release_pane_width_hold, select_expanded_chat, toggle_bottom_region, toggle_side_expand,
 };
 
+pub use expand::expanded_chat_bar;
+use expand::{chat_peer_tab_face, expand_panel_button_face};
 use trigger::{CloseSpec, new_tab_trigger, tab_trigger};
 pub use widths::TAB_UI;
 use widths::{TAB_H, TAB_MIN_W, TAB_SMALL, new_tab_natural, strip_widths, tab_natural};
@@ -324,6 +327,7 @@ fn assemble_tab_bar(
     [start_fade, end_fade]: [Live<f32>; 2],
     strip: El,
     add_btn: El,
+    has_tabs: bool,
     compact: bool,
     lead_inset: f32,
     end_slots: Vec<El>,
@@ -368,7 +372,7 @@ fn assemble_tab_bar(
         .child(viewport)
         .child(start_scrim)
         .child(end_scrim);
-    let strip = strip.child(viewport_frame).child(add_btn);
+    let strip = if has_tabs { strip.child(viewport_frame).child(add_btn) } else { strip.child(add_btn) };
     // Every pane's strip is `--tabs-bar-height` tall (or compact 28 pt for Bottom tape).
     let bar_h = if compact {
         crate::width::COMPACT_BOTTOM_BAR_H
@@ -415,6 +419,8 @@ trait TabBarOps {
     fn wire_strip(&self, strip: El, pane: SessionPane) -> El;
     fn wire_add(&self, btn: El, pane: SessionPane) -> El;
     fn wire_trailing(&self, btn: El, bottom: bool) -> El;
+    fn wire_expand(&self, btn: El) -> El;
+    fn wire_chat_tab(&self, btn: El) -> El;
 }
 
 impl<H: PanelsHost + 'static> TabBarOps for H {
@@ -440,6 +446,12 @@ impl<H: PanelsHost + 'static> TabBarOps for H {
     fn wire_trailing(&self, btn: El, bottom: bool) -> El {
         if bottom { btn.on_press(|s: &mut H, tx: &mut Tx| toggle_bottom_region(s, tx)) }
         else { btn.on_press(|s: &mut H, tx: &mut Tx| crate::state::press_side_toggle(s, tx)) }
+    }
+    fn wire_expand(&self, btn: El) -> El {
+        btn.on_press(|s: &mut H, tx: &mut Tx| toggle_side_expand(s, tx))
+    }
+    fn wire_chat_tab(&self, btn: El) -> El {
+        btn.on_press(|s: &mut H, tx: &mut Tx| select_expanded_chat(s, tx))
     }
 }
 
@@ -499,7 +511,15 @@ fn tab_bar_inner(host: &dyn PanelsHost, ops: &dyn TabBarOps, p: &Pal, args: TabB
     // (`tab-strip-scroll.ts`); a sideways one scrolls it as any horizontal viewport.
     let viewport = ops.wire_viewport(viewport, wheel_at, slot, scroll_key).child(list);
     // Leaving the strip releases any mouse-close tab width hold (`tab-strip-widths.ts:74`).
-    let strip = ops.wire_strip(tab_strip_base(prep.keys), pane);
+    let mut strip = ops.wire_strip(tab_strip_base(prep.keys), pane);
+    let expanded = host.side().expand.shows_full_panel();
+    if pane == SessionPane::Side && !compact && expanded {
+        let lead_w = host.expanded_leading_inset();
+        if lead_w > 0.0 {
+            strip = strip.child(el().key("expanded-leading-slot").w(lead_w).h(28.0));
+        }
+        strip = strip.child(ops.wire_chat_tab(chat_peer_tab_face(p, false)));
+    }
     let add_btn = ops.wire_add(add_tab_button_face(p, prep.keys, prep.menu_open), pane);
     let trailing = if pane == SessionPane::Bottom {
         Some(ops.wire_trailing(bottom_hide_button_face(p), true))
@@ -510,9 +530,12 @@ fn tab_bar_inner(host: &dyn PanelsHost, ops: &dyn TabBarOps, p: &Pal, args: TabB
     } else {
         None
     };
-    let end_slots = host.panel_end_slots(p, session_id, pane);
+    let mut end_slots = host.panel_end_slots(p, session_id, pane);
+    if pane == SessionPane::Side && !compact {
+        end_slots.push(ops.wire_expand(expand_panel_button_face(p, expanded)));
+    }
     let lead_inset = if pane == SessionPane::Side && !compact { host.panel_chrome().lead_inset } else { 0.0 };
-    let bar = assemble_tab_bar(p, prep.keys, viewport, fades, strip, add_btn, compact, lead_inset, end_slots, trailing);
+    let bar = assemble_tab_bar(p, prep.keys, viewport, fades, strip, add_btn, total_tabs > 0, compact, lead_inset, end_slots, trailing);
     if pane == SessionPane::Side && !compact && host.panel_header_window_drag() { bar.window_drag_thresholded() } else { bar }
 }
 

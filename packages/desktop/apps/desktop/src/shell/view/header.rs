@@ -331,14 +331,10 @@ fn header_in_with_toggle(
     scope: &str,
     context: HeaderContext,
 ) -> El {
-    let HeaderContext {
-        toggle_in_strip,
-        animate_side_slot,
-        launch,
-        plugins: precomputed_ctx,
-        info_hash,
-        resizing,
-    } = context;
+    if scope.is_empty() && let Some(bar) = crate::panels::view::expanded_chat_bar(s, p) {
+        return bar;
+    }
+    let HeaderContext { toggle_in_strip, animate_side_slot, launch, plugins: precomputed_ctx, info_hash, resizing } = context;
     let reserve_side = !toggle_in_strip && s.fixture_run.stage.is_none();
     let inset_end = session_view::style::HEADER_INSET;
     let status_el = crate::session_state::status(s, p);

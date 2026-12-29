@@ -70,7 +70,7 @@ pub(super) fn prepare_side_frame(
         zoomed_w > 0.0 && prev_slot_laid_w > 0.0 && (laid_w - prev_slot_laid_w).abs() > 0.01;
     let on_session = host.active_session_id().is_some() && !host.settings_open();
     let w = side_width(host, laid_w);
-    let col_open = on_session && side_open(host) && w > 0.0;
+    let col_open = on_session && side_open(host) && !host.side().expand.shows_full_chat() && w > 0.0;
     let in_strip = toggle_in_strip(host);
     let chrome = host.panel_chrome();
     let expanded = host.timeline_hidden();
@@ -159,10 +159,10 @@ pub(super) fn side_region_outer_base() -> El {
 }
 
 #[inline(never)]
-pub(super) fn side_card_base(p: &Pal, col_open: bool) -> El {
+pub(super) fn side_card_base(p: &Pal, col_open: bool, left_border: bool) -> El {
     // Mount the card's frame with the column: its border follows the same track even on the
     // first open. At zero opacity no body, plugin output or row layout is needed.
-    card_frame(p)
+    card_frame(p, left_border)
         .key("side-panel")
         .role("region")
         .label_static(opencode_i18n::t!("session.panel.reviewAndFiles"))
@@ -412,7 +412,7 @@ pub(super) fn prepare_open_side_body<'a>(
             geom_known,
         ),
         (body_w.to_bits(), split_key, col_h_key, scale.to_bits()),
-        (host.panel_tabs_stamp(), pose_chrome, reg_stamp, host.panel_header_window_drag()),
+        (host.panel_tabs_stamp(), pose_chrome, reg_stamp, host.panel_header_window_drag(), side.expand, host.expanded_leading_inset().to_bits()),
         host.plugin_surfaces_version(),
         host.plugin_tooltip_version(),
         (composer_dims_strip, opencode_ui::style::a11y_active(), prep.effective.expanded),
@@ -627,15 +627,20 @@ pub(super) fn finish_story_card(
     body: El,
     bottom_corners: Option<[f32; 2]>,
 ) -> El {
-    card_frame(p)
+    card_frame(p, true)
         .child(wrap_body_clip(p, body, true, bottom_corners))
         .key("side-panel")
         .size(width, height)
 }
 
 #[inline(never)]
-fn card_frame(p: &Pal) -> El {
-    col().w_full().fill(p.bg_base).border_sides([0.0, 0.0, 0.0, 1.0], p.border_muted).border_layout()
+fn card_frame(p: &Pal, left_border: bool) -> El {
+    let base = col().w_full().fill(p.bg_base);
+    if left_border {
+        base.border_sides([0.0, 0.0, 0.0, 1.0], p.border_muted).border_layout()
+    } else {
+        base
+    }
 }
 
 pub(super) fn side_bottom_corners(

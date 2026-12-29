@@ -337,13 +337,20 @@ pub fn chat_width(host: &dyn PanelsHost, zoomed_w: f32) -> f32 {
     clamp_session_width(width, avail, side_wide(host), resized)
 }
 
-/// The side region's open width: what the chat panel leaves of the row (or the full row width
-/// inside the normal outer left/right insets when the timeline is hidden).
+/// The side region's open width: full row width when expanded to a panel, 0 when expanded to Chat,
+/// otherwise what the chat panel leaves of the row (or the full row width inside the normal
+/// outer left/right insets when the timeline is hidden).
 pub fn side_width(host: &dyn PanelsHost, zoomed_w: f32) -> f32 {
     if host.timeline_hidden() {
         return (zoomed_w - host.sidebar_shown_w() - ROW_INSET * 2.0).max(0.0);
     }
     let avail = session_row_available(host, zoomed_w);
+    if host.side().expand.shows_full_panel() {
+        return avail;
+    }
+    if host.side().expand.shows_full_chat() {
+        return 0.0;
+    }
     (avail - chat_width(host, zoomed_w)).max(0.0)
 }
 
