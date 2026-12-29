@@ -231,6 +231,8 @@
   "rune.command.window.reopenClosed": "Reopen closed window",
   "rune.composer.commandsNeedServer": "Commands need a server",
   "rune.composer.directories": "Directories",
+  "rune.composer.markdown.edit": "Edit Markdown",
+  "rune.composer.markdown.preview": "Preview Markdown",
   "rune.composer.mention.agents": "Agents",
   "rune.composer.mention.recent": "Recent files",
   "rune.composer.mention.references": "References",

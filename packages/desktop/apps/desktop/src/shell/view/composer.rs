@@ -9,9 +9,12 @@ use opencode_i18n::t;
 mod dock;
 mod keys;
 mod scroll;
+mod markdown_preview;
 mod toolbar;
 pub(super) mod touch;
 
+pub(crate) use markdown_preview::COMPOSER_MARKDOWN_PREVIEW;
+pub(super) use markdown_preview::active as markdown_preview_active;
 pub(crate) use dock::composer_dock;
 #[cfg(all(not(target_arch = "wasm32"), feature = "stories"))]
 pub(crate) use dock::composer_in;
@@ -304,7 +307,6 @@ impl session_view::dock::DockHost for App {
     }
 }
 
-
 fn composer_focus_flight_id(s: &App) -> Option<&str> {
     if !rune::Tracked::untracked(&s.settings).full_panel()
         || s.narrow()
@@ -327,6 +329,8 @@ fn composer_focus_flight_id(s: &App) -> Option<&str> {
 
 impl ComposerHost for App {
     fn composer_docked_actions(&self) -> bool { touch::mounted(self) }
+    fn composer_markdown_preview(&self, scope: &str) -> bool { markdown_preview::active(self, scope) }
+    fn composer_set_markdown_preview(&mut self, scope: &str, active: bool, tx: &mut Tx) { markdown_preview::set(self, scope, active, tx); }
     fn composer_flight_key(&self) -> Option<String> {
         composer_launch_token(self)
             .map(|draft| format!("draft-composer-launch:{draft}"))
@@ -733,7 +737,6 @@ impl ComposerHost for App {
         )
     }
 }
-
 
 pub(super) fn picker_trigger(s: &App, p: &Pal, kind: Kind, label: &str, color: Color, chevron: bool) -> El {
     opencode_pickers::view::trigger(s, p, kind, label, color, chevron)
