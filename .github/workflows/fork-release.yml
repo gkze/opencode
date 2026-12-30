@@ -147,7 +147,7 @@ jobs:
 
   desktop:
     needs: [version, cli]
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 180
     outputs:
       manifest: ${{ steps.desktop.outputs.manifest }}
@@ -169,7 +169,7 @@ jobs:
   # counts once it succeeds. The Apple Silicon pool hardly ever has room, so Intel cross-packages arm64.
   desktop-arm64:
     needs: [version, cli]
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 180
     outputs:
       manifest: ${{ steps.desktop.outputs.manifest }}
