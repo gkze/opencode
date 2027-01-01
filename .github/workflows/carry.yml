@@ -31,6 +31,7 @@ jobs:
     outputs:
       candidate: ${{ steps.refresh.outputs.candidate }}
       run: ${{ steps.refresh.outputs.run }}
+      reviews: ${{ steps.refresh.outputs.reviews }}
     steps:
       - name: Check out the control branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +73,7 @@ jobs:
 
       - name: Refresh the stack
         id: refresh
-        uses: gkze/carry@d60fd48ff2de58bccf3aed15aeaa586998b20f1d
+        uses: gkze/carry@29b85ddf729c7246aa64aed5618d7d4c168430b3 # v0.11.0
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
@@ -91,12 +92,15 @@ jobs:
           include-hidden-files: true
 
   promote:
-    if: github.repository == 'gkze/opencode'
+    if: >-
+      always() && github.repository == 'gkze/opencode' &&
+      (needs.refresh.result == 'success' || needs.refresh.outputs.reviews != '')
     needs: refresh
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       promotion: ${{ steps.promote.outputs.promotion }}
+      reviews: ${{ steps.promote.outputs.reviews }}
     steps:
       - name: Check out the control branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,16 +116,20 @@ jobs:
 
       - name: Publish the stack
         id: promote
-        uses: gkze/carry@d60fd48ff2de58bccf3aed15aeaa586998b20f1d
+        uses: gkze/carry@29b85ddf729c7246aa64aed5618d7d4c168430b3 # v0.11.0
         with:
           command: promote
-          manifest: ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/manifest.json
+          manifest: >-
+            ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/${{
+            needs.refresh.result == 'success' && 'manifest.json' ||
+            'reviews.json' }}
           transfer: ${{ runner.temp }}/carry-run/${{ needs.refresh.outputs.run }}/transfer.git
           token: ${{ secrets.FORK_PUSH_TOKEN }}
 
   release:
     if: >-
       github.repository == 'gkze/opencode' &&
+      needs.refresh.result == 'success' &&
       (needs.promote.outputs.promotion == 'Promoted' ||
        (github.event_name == 'workflow_dispatch' && needs.promote.outputs.promotion == 'AlreadyPromoted'))
     needs: [refresh, promote]
@@ -156,3 +164,13 @@ jobs:
             'any(.jobs[].steps[]?; .conclusion == "failure" and (.name | test($check)))'; then
             gh workflow run carry.yml -R "$GITHUB_REPOSITORY" --ref carry/control -f recover="$PRIOR"
           fi
+
+  review-prs:
+    if: always() && github.repository == 'gkze/opencode' && needs.promote.result == 'success'
+    needs: [refresh, promote]
+    permissions:
+      pull-requests: write
+    uses: ./.github/workflows/review-prs.yml
+    with:
+      reviews: ${{ needs.promote.outputs.reviews }}
+      clear_resolved: ${{ needs.refresh.result == 'success' && 'true' || 'false' }}
