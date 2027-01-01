@@ -347,7 +347,7 @@
     [
       "sh",
       "-c",
-      "cd packages/desktop && rustup target add wasm32-unknown-unknown && pwsh -NoProfile -File scripts/web.ps1 -Check"
+      "cd packages/desktop && rustup target add wasm32-unknown-unknown && CARGO_TERM_QUIET=true pwsh -NoProfile -File scripts/web.ps1 -Check"
     ]
   ],
   "repair": {
@@ -364,7 +364,7 @@
       [
         "sh",
         "-c",
-        "cd packages/desktop && rustup target add wasm32-unknown-unknown && pwsh -NoProfile -File scripts/web.ps1 -Check"
+        "cd packages/desktop && rustup target add wasm32-unknown-unknown && CARGO_TERM_QUIET=true pwsh -NoProfile -File scripts/web.ps1 -Check"
       ]
     ]
   }
