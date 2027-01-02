@@ -28,7 +28,7 @@ use crate::surfaces::review::{self, REVIEW};
 /// `Copy` vtable of plain function pointers returned across `#[rune::split("workspace_code")]`.
 #[derive(Clone, Copy)]
 pub(crate) struct WorkspaceCodeModule {
-    pub(crate) init_state: fn(&mut App, Option<Waker>, Option<DiffMode>, Option<ExpandMode>, Vec<PendingCustomDiff>),
+    pub(crate) init_state: fn(&mut App, Option<Waker>, Option<DiffMode>, Option<ExpandMode>, Option<bool>, Vec<PendingCustomDiff>),
     pub(crate) poll_files: fn(&mut App, &mut Tx) -> bool,
     pub(crate) poll_reply_links: fn(&mut App, &mut Tx) -> bool,
     pub(crate) poll_review: fn(&mut App, &mut Tx) -> bool,
@@ -101,6 +101,7 @@ pub(crate) struct WorkspaceCodeModule {
     pub(crate) set_session_change_mode: fn(&mut App, &str, ChangeMode, bool),
     pub(crate) set_review_diff_mode: fn(&mut App, DiffMode),
     pub(crate) set_review_expand_mode: fn(&mut App, ExpandMode),
+    pub(crate) set_review_wrap_lines: fn(&mut App, bool),
     pub(crate) diff_mode: fn(&App) -> DiffMode,
     pub(crate) set_review_pane_width: fn(&mut App, &str, f32) -> bool,
     pub(crate) seed_review_pane_width: fn(&mut App, &str, f32) -> bool,
@@ -295,6 +296,7 @@ pub(super) fn build() -> WorkspaceCodeModule {
         },
         set_review_diff_mode: |s, m| review_feat::set_diff_mode(s, m),
         set_review_expand_mode: |s, m| review_feat::set_expand_mode(s, m),
+        set_review_wrap_lines: |s, w| review_feat::set_wrap_lines(s, w),
         diff_mode: |s| s.kernel.slots.get(&REVIEW).diff_mode,
         set_review_pane_width: review::set_review_pane_width_impl,
         seed_review_pane_width: review::seed_review_pane_width_impl,
@@ -404,6 +406,7 @@ fn init_state_impl(
     waker: Option<Waker>,
     diff_mode: Option<DiffMode>,
     expand_mode: Option<ExpandMode>,
+    wrap_lines: Option<bool>,
     pending_custom: Vec<PendingCustomDiff>,
 ) {
     if s.kernel.slots.try_untracked(&FILES).is_none() {
@@ -427,6 +430,7 @@ fn init_state_impl(
     pane.read_width = width;
     if let Some(mode) = diff_mode { s.kernel.slots.get_mut(&REVIEW).diff_mode = mode; }
     if let Some(expand) = expand_mode { s.kernel.slots.get_mut(&REVIEW).expand_mode = expand; }
+    if let Some(wrap) = wrap_lines { s.kernel.slots.get_mut(&REVIEW).wrap_lines = wrap; }
     for item in pending_custom {
         let (plugin, id, focused) = (item.plugin.clone(), item.id, item.focused_path);
         let _ = custom_diff::create_impl(s, item.plugin, item.vm, item.id, item.file_diffs, item.input_bytes);

@@ -21,6 +21,7 @@ pub fn view(app: &App, a: &mut NodeArgs, id: u64, plugin: Option<&str>) -> Resul
         plugin: plugin.to_owned(),
         mode: a.string("mode").map(|m| if m == "unified" { DiffMode::Unified } else { DiffMode::Split }),
         expand: a.get("expand").is_some().then(|| if a.flag("expand") { ExpandMode::Expand } else { ExpandMode::Collapse }),
+        wrap: a.get("wrap").is_some().then(|| a.flag("wrap")),
         file: a.string("file").map(str::to_owned),
     };
     if crate::files::split::is_failed_custom_diff(app, plugin, id) {
@@ -38,8 +39,8 @@ pub fn view(app: &App, a: &mut NodeArgs, id: u64, plugin: Option<&str>) -> Resul
 }
 
 pub(crate) fn render_impl(app: &App, pal: &crate::palette::Pal, args: crate::files::split::CustomDiffViewArgs) -> Result<El, String> {
-    let crate::files::split::CustomDiffViewArgs { id, plugin, mode: mode_prop, expand: expand_prop, file: file_prop } = args;
-    let wanted: AppliedProps = (mode_prop, expand_prop, file_prop.clone());
+    let crate::files::split::CustomDiffViewArgs { id, plugin, mode: mode_prop, expand: expand_prop, wrap: wrap_prop, file: file_prop } = args;
+    let wanted = AppliedProps { mode: mode_prop, expand: expand_prop, wrap: wrap_prop, file: file_prop.clone() };
     let store = app.kernel.slots.get(&CUSTOM_DIFFS);
     let owned_in_entries = store.entries.get(&id).filter(|e| e.plugin == plugin);
     let in_pending = owned_in_entries.is_none() && store.pending.borrow().iter().any(|e| e.id == id && e.plugin == plugin);
@@ -63,10 +64,11 @@ pub(crate) fn render_impl(app: &App, pal: &crate::palette::Pal, args: crate::fil
                 let mut mutated = false;
                 if let Some(mode) = mode_prop && e.diffs.mode() != mode { e.diffs.set_mode(mode); mutated = true; }
                 if let Some(expand) = expand_prop && e.diffs.expand_mode() != expand { e.diffs.set_expand_mode(expand); mutated = true; }
+                if let Some(wrap) = wrap_prop && e.diffs.wrap() != wrap { e.diffs.set_wrap(wrap); mutated = true; }
                 if let Some(path) = file_prop.as_deref() && let Some(idx) = e.diffs.file_index(path) {
                     if e.diffs.only() != Some(idx) { e.diffs.show_only(Some(idx)); mutated = true; }
                     if e.active_path.as_deref() != Some(path) { e.active_path = Some(path.to_owned()); mutated = true; }
-                } else if file_prop.is_none() && e.applied_props.as_ref().is_some_and(|(_, _, prev)| prev.is_some()) {
+                } else if file_prop.is_none() && e.applied_props.as_ref().is_some_and(|prev| prev.file.is_some()) {
                     e.diffs.show_only(None);
                     mutated = true;
                 }
