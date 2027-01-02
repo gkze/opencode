@@ -269,6 +269,41 @@
       ]
     },
     {
+      "id": "diff-line-wrap",
+      "branch": "rune-diff-wrap",
+      "description": "feat(desktop): add line-wrap toggle to Review diff toolbar",
+      "requires": [
+        "grok-build-ui"
+      ],
+      "jsonRepairs": [
+        {
+          "path": "packages/desktop/apps/desktop/assets/web-plugin-records-en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "review",
+            "hash"
+          ]
+        },
+        {
+          "path": "packages/desktop/apps/desktop/src/plugin_host/runtime/prebaked_en.json",
+          "kind": "hex",
+          "keys": [
+            "plugins",
+            "review",
+            "hash"
+          ]
+        }
+      ],
+      "verify": [
+        [
+          "sh",
+          "-c",
+          "cd packages/desktop && bash scripts/guardrails.sh"
+        ]
+      ]
+    },
+    {
       "id": "fork-release-desktop",
       "branch": "rune-release",
       "description": "feat(release): package Rune nightlies with fork updates",
