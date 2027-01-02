@@ -1405,6 +1405,7 @@
       { "name": "diff", "type": "DiffDocument", "doc": "The changes, from `Diff.Open`." },
       { "name": "mode", "type": "DiffMode", "doc": "Split or unified." },
       { "name": "expand", "type": "boolean?", "doc": "Shows unchanged lines in full." },
+      { "name": "wrap", "type": "boolean?", "doc": "Wraps long lines instead of scrolling horizontally." },
       { "name": "file", "type": "string?", "doc": "Shows only this file's changes, under its header." },
       { "name": "revealLine", "type": "integer?", "doc": "Scrolls to this line of the new side, from 1, once it shows." },
       { "name": "list", "type": "boolean?", "doc": "Every file as a row that opens to its unified diff, under a header with the totals and Expand all: the narrow Changes view. Its children sit at the header's start." }

@@ -7386,6 +7386,8 @@ interface UiDiffViewProps {
     mode: DiffMode;
     /** Shows unchanged lines in full. */
     expand?: boolean;
+    /** Wraps long lines instead of scrolling horizontally. */
+    wrap?: boolean;
     /** Shows only this file's changes, under its header. */
     file?: string;
     /** Scrolls to this line of the new side, from 1, once it shows. */

@@ -10,7 +10,7 @@ use crate::code_view::ExpandMode;
 use crate::review::ChangeMode;
 
 pub type FindVersion = (usize, usize, String, bool);
-pub type DiffVersion = (u64, u64, u64, bool, bool, Option<usize>, Option<FindVersion>);
+pub type DiffVersion = (u64, u64, u64, bool, bool, bool, Option<usize>, Option<FindVersion>);
 
 pub fn totals_version(app: &App, session: &str) -> (usize, u32, u32) {
     crate::files::split::ready_module(app).map_or((0, 0, 0), |m| (m.diff_totals_version)(app, session))
@@ -45,7 +45,7 @@ pub(crate) fn tree_version_impl(app: &App, session: &str) -> u64 {
 
 pub fn version(app: &App, session: &str) -> DiffVersion {
     crate::files::split::ready_module(app).map_or_else(
-        || (crate::files::split::split_version(app), 0, 0, crate::files::split::diff_mode(app) == DiffMode::Split, false, None, None),
+        || (crate::files::split::split_version(app), 0, 0, crate::files::split::diff_mode(app) == DiffMode::Split, false, false, None, None),
         |m| (m.diff_version)(app, session),
     )
 }
@@ -54,7 +54,8 @@ pub(crate) fn version_impl(app: &App, session: &str) -> DiffVersion {
     let sr = review.session_for(session, live_review_base_of(&app.source));
     let find = sr.map(|sr| &sr.diffs).filter(|d| d.find_open()).map(|d| (d.find_count(), d.find_index(), d.find.input.text.clone(), d.find.input.focused));
     let diff_mode = sr.map_or(review.diff_mode, |sr| sr.effective_diff_mode(review.diff_mode));
-    (sr.map_or(0, |sr| sr.stamp), sr.map_or(0, |sr| sr.diffs.keys_rev()), sr.map_or(0, |sr| sr.diffs.rev()), diff_mode == DiffMode::Split, review.expand_mode == ExpandMode::Expand, sr.and_then(|sr| sr.diffs.sticky_file()), find)
+    let wrap = sr.map_or(review.wrap_lines, |sr| sr.diffs.wrap());
+    (sr.map_or(0, |sr| sr.stamp), sr.map_or(0, |sr| sr.diffs.keys_rev()), sr.map_or(0, |sr| sr.diffs.rev()), diff_mode == DiffMode::Split, review.expand_mode == ExpandMode::Expand, wrap, sr.and_then(|sr| sr.diffs.sticky_file()), find)
 }
 
 pub fn view_version(app: &App, session: &str) -> u64 {
