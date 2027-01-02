@@ -35,13 +35,14 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
         let sid = handle_field(a, "diff", "sessionId").ok_or("ui.diffView needs a diff from Diff:Open")?;
         let mode = if a.string("mode") == Some("unified") { DiffMode::Unified } else { DiffMode::Split };
         let expand = if a.flag("expand") { ExpandMode::Expand } else { ExpandMode::Collapse };
+        let wrap = a.get("wrap").is_some().then(|| a.flag("wrap"));
         let file = a.string("file").map(str::to_owned);
         let list = a.flag("list");
         let title = if list { std::mem::take(&mut a.children).into_iter().next().unwrap_or_else(rune::el) } else { rune::el() };
         if list { cx::read(Dep::NarrowReview(sid.clone())); } else { cx::read(Dep::DiffView(sid.clone())); }
         let is_bundled_review = cx::rendering().as_deref() == Some("review");
         let key = if list { format!("review-narrow-split-{sid}") } else { format!("review-diff-pane-{sid}") };
-        let args = crate::files::split::DiffViewArgs { sid, mode, expand, file, list, title, is_bundled_review };
+        let args = crate::files::split::DiffViewArgs { sid, mode, expand, wrap, file, list, title, is_bundled_review };
         crate::files::split::request_load_from_render(app, false);
         Ok(crate::files::split::render_lazy(app, &pal, &key, "Review", false, |m| (m.diff_view)(app, &pal, args)))
     })
@@ -49,7 +50,7 @@ pub fn view(a: &mut NodeArgs) -> Result<El, String> {
 }
 
 pub(crate) fn view_impl(app: &App, pal: &crate::palette::Pal, args: crate::files::split::DiffViewArgs) -> El {
-    let crate::files::split::DiffViewArgs { sid, mode, expand, file, list, title, is_bundled_review } = args;
+    let crate::files::split::DiffViewArgs { sid, mode, expand, wrap, file, list, title, is_bundled_review } = args;
     let pal = *pal;
     if list {
         let server = app.comment_server_for_session(&sid);
@@ -63,9 +64,11 @@ pub(crate) fn view_impl(app: &App, pal: &crate::palette::Pal, args: crate::files
             sr.is_some_and(|sr| sr.diffs.file_index(path).is_some_and(|idx| sr.diffs.only() != Some(idx)))
         });
         if is_bundled_review {
+            let target_wrap = wrap.unwrap_or(review.wrap_lines);
             let sr_stale_mode = sr.is_some_and(|sr| sr.diffs.mode() != sr.effective_diff_mode(mode));
             let sr_stale_expand = sr.is_some_and(|sr| sr.diffs.expand_mode() != expand);
-            if mode != review.diff_mode || expand != review.expand_mode || sr_stale_mode || sr_stale_expand || stale_file {
+            let sr_stale_wrap = sr.is_some_and(|sr| sr.diffs.wrap() != target_wrap);
+            if mode != review.diff_mode || expand != review.expand_mode || target_wrap != review.wrap_lines || sr_stale_mode || sr_stale_expand || sr_stale_wrap || stale_file {
                 let id = sid.clone();
                 let origin = ServerOrigin::capture(app);
                 let known_w = (!app.review_width_flight_active())
@@ -84,7 +87,8 @@ pub(crate) fn view_impl(app: &App, pal: &crate::palette::Pal, args: crate::files
                     }
                     s.set_review_diff_mode(mode);
                     s.set_review_expand_mode(expand);
-                    sync_session_diff(s, &id, mode, expand, file.as_deref(), false);
+                    s.set_review_wrap_lines(target_wrap);
+                    sync_session_diff(s, &id, mode, expand, Some(target_wrap), file.as_deref(), false);
                 }));
             }
         } else if !builtin_review_shown(app, &sid)
@@ -92,15 +96,16 @@ pub(crate) fn view_impl(app: &App, pal: &crate::palette::Pal, args: crate::files
         {
             let stale_mode = sr.diffs.mode() != sr.effective_diff_mode(mode);
             let stale_expand = sr.diffs.expand_mode() != expand;
+            let stale_wrap = wrap.is_some_and(|w| sr.diffs.wrap() != w);
             let clear_only = file.is_none() && sr.diffs.only().is_some();
-            if stale_mode || stale_expand || stale_file || clear_only {
+            if stale_mode || stale_expand || stale_wrap || stale_file || clear_only {
                 let id = sid.clone();
                 let origin = ServerOrigin::capture(app);
                 app.later(Box::new(move |s: &mut App, tx: &mut Tx| {
                     if !origin.matches(s) || builtin_review_shown(s, &id) {
                         return;
                     }
-                    if sync_session_diff(s, &id, mode, expand, file.as_deref(), true) {
+                    if sync_session_diff(s, &id, mode, expand, wrap, file.as_deref(), true) {
                         tx.instant();
                     }
                 }));
@@ -183,6 +188,7 @@ fn sync_session_diff(
     id: &str,
     mode: DiffMode,
     expand: ExpandMode,
+    wrap: Option<bool>,
     file: Option<&str>,
     clear_when_none: bool,
 ) -> bool {
@@ -190,6 +196,7 @@ fn sync_session_diff(
     let needs = s.kernel.slots.untracked(&crate::review::REVIEW).session_for(id, live_base).is_some_and(|sr| {
         sr.diffs.mode() != sr.effective_diff_mode(mode)
             || sr.diffs.expand_mode() != expand
+            || wrap.is_some_and(|w| sr.diffs.wrap() != w)
             || match file {
                 Some(path) => sr.diffs.file_index(path).is_some_and(|idx| sr.diffs.only() != Some(idx)),
                 None => clear_when_none && sr.diffs.only().is_some(),
@@ -210,6 +217,12 @@ fn sync_session_diff(
             sr.diffs.set_expand_mode(expand);
             bump = true;
             fetch_texts |= expand == ExpandMode::Expand;
+        }
+        if let Some(w) = wrap
+            && sr.diffs.wrap() != w
+        {
+            sr.diffs.set_wrap(w);
+            bump = true;
         }
         match file {
             Some(path) if sr.diffs.file_index(path).is_some_and(|idx| sr.diffs.only() != Some(idx)) => {

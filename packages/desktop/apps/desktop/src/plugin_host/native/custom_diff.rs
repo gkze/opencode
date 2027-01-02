@@ -24,7 +24,13 @@ pub(crate) use self::render::render_impl;
 const MAX_DOCS_PER_PLUGIN: usize = 64;
 const MAX_RETAINED_BYTES_PER_PLUGIN: usize = 16 * 1024 * 1024;
 
-type AppliedProps = (Option<DiffMode>, Option<ExpandMode>, Option<String>);
+#[derive(PartialEq, Eq)]
+pub(super) struct AppliedProps {
+    pub(super) mode: Option<DiffMode>,
+    pub(super) expand: Option<ExpandMode>,
+    pub(super) wrap: Option<bool>,
+    pub(super) file: Option<String>,
+}
 
 pub struct CustomDiffEntry {
     pub plugin: String,
@@ -56,7 +62,7 @@ impl CustomDiffStore {
             let applied = e
                 .applied_props
                 .as_ref()
-                .and_then(|(_, _, p)| p.as_ref())
+                .and_then(|p| p.file.as_ref())
                 .map_or(0, String::capacity);
             e.plugin
                 .capacity()
@@ -313,6 +319,7 @@ pub(crate) fn version_impl(app: &App, id: u64) -> u64 {
             e.diffs.rev(),
             e.diffs.mode() == DiffMode::Split,
             e.diffs.expand_mode() == ExpandMode::Expand,
+            e.diffs.wrap(),
             e.diffs.only(),
             e.diffs.sticky_file(),
             e.active_path.as_deref(),
@@ -346,6 +353,7 @@ pub(crate) fn watched_stamp_impl(app: &App) -> u64 {
             e.diffs.rev(),
             e.diffs.mode() == DiffMode::Split,
             e.diffs.expand_mode() == ExpandMode::Expand,
+            e.diffs.wrap(),
             e.diffs.only(),
             e.diffs.sticky_file(),
             e.active_path.as_deref(),
@@ -404,6 +412,7 @@ pub(crate) fn stamp_impl(app: &App, plugin: &str, id: u64) -> u64 {
             e.diffs.keys_rev(),
             e.diffs.mode() == DiffMode::Split,
             e.diffs.expand_mode() == ExpandMode::Expand,
+            e.diffs.wrap(),
             e.diffs.only(),
         )
             .hash(&mut h);

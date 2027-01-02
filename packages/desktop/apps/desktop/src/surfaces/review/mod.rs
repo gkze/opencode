@@ -285,6 +285,10 @@ impl App {
         crate::files::split::set_review_expand_mode(self, mode);
     }
 
+    pub fn set_review_wrap_lines(&mut self, wrap: bool) {
+        crate::files::split::set_review_wrap_lines(self, wrap);
+    }
+
     pub fn request_review_file_text(&mut self, f: usize) {
         if let Some(m) = crate::files::split::ready_module(self) { (m.request_review_file_text)(self, f); }
     }

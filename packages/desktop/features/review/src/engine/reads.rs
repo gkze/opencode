@@ -132,20 +132,20 @@ fn ensure_session_with_scope(host: &mut dyn ReviewHost, session_id: &str, scope:
         return set_session_mode(host, session_id, mode);
     }
     let active = host.active_session_id().map(str::to_owned);
-    let (diff_mode, expand_mode, rev, mode, already_loaded, hydrated, cleared_fetch) = {
+    let (diff_mode, expand_mode, diffs_wrap, rev, mode, already_loaded, hydrated, cleared_fetch) = {
         let review = host.review_mut();
-        let (diff_mode, expand_mode, rev, mode, already_loaded, hydrated, rebound) = {
-            let ReviewPane { sessions, cache, vcs_cache, refresh, waiting, diff_mode, expand_mode, revision, session_seq, .. } = review;
+        let (diff_mode, expand_mode, diffs_wrap, rev, mode, already_loaded, hydrated, rebound) = {
+            let ReviewPane { sessions, cache, vcs_cache, refresh, waiting, diff_mode, expand_mode, wrap_lines, revision, session_seq, .. } = review;
             refresh.step(RefreshEvent::Clear);
             waiting.remove(session_id);
-            let (preferred_mode, expand_mode, rev) = (*diff_mode, *expand_mode, *revision);
+            let (preferred_mode, expand_mode, diffs_wrap, rev) = (*diff_mode, *expand_mode, *wrap_lines, *revision);
             let sr = touch_session(sessions, session_seq, session_id);
             let rebound = sr.bind_server(server_base);
             let keep_multi = !rebound && is_multi_file(sr);
-            let (diff_mode, expand_mode) = if !rebound && sr.payloads.is_full() {
-                (sr.diffs.mode(), sr.diffs.expand_mode())
+            let (diff_mode, expand_mode, diffs_wrap) = if !rebound && sr.payloads.is_full() {
+                (sr.diffs.mode(), sr.diffs.expand_mode(), sr.diffs.wrap())
             } else {
-                (sr.effective_diff_mode(preferred_mode), expand_mode)
+                (sr.effective_diff_mode(preferred_mode), expand_mode, diffs_wrap)
             };
             let mode = sr.mode;
             let already_loaded = sr.satisfies_read(mode, rev, scope);
@@ -157,7 +157,7 @@ fn ensure_session_with_scope(host: &mut dyn ReviewHost, session_id: &str, scope:
                 if let Some(cached) = cached_review(cache, server_base, &directory, session_id, mode) {
                     match scope {
                         ReviewFetchScope::Full => {
-                            sr.hydrate_from_cache(cached, vcs_cached, diff_mode, expand_mode, wrap);
+                            sr.hydrate_from_cache(cached, vcs_cached, crate::DiffViewOpts { diff_mode, expand_mode, diffs_wrap, narrow_wrap: wrap });
                             if keep_multi { restore_multi_file(sr); }
                         }
                         ReviewFetchScope::SummaryOnly => sr.hydrate_summary_from_cache(cached, vcs_cached),
@@ -172,7 +172,7 @@ fn ensure_session_with_scope(host: &mut dyn ReviewHost, session_id: &str, scope:
                     hydrated = true;
                 }
             }
-            (diff_mode, expand_mode, rev, mode, already_loaded, hydrated, rebound)
+            (diff_mode, expand_mode, diffs_wrap, rev, mode, already_loaded, hydrated, rebound)
         };
         let had_fetch = review.file_fetch_session.is_some();
         if rebound {
@@ -181,7 +181,7 @@ fn ensure_session_with_scope(host: &mut dyn ReviewHost, session_id: &str, scope:
         }
         review.evict_inactive_sessions(session_id, active.as_deref());
         let cleared_fetch = had_fetch && review.file_fetch_session.is_none();
-        (diff_mode, expand_mode, rev, mode, already_loaded, hydrated || rebound, cleared_fetch)
+        (diff_mode, expand_mode, diffs_wrap, rev, mode, already_loaded, hydrated || rebound, cleared_fetch)
     };
     if hydrated { host.on_review_changed(session_id); }
     if cleared_fetch { super::drain_deferred_file_texts(host); }
@@ -198,7 +198,7 @@ fn ensure_session_with_scope(host: &mut dyn ReviewHost, session_id: &str, scope:
             sr.branch_default = def_b;
             sr.root_count = meta.len();
             let meta: Vec<Arc<_>> = meta.into_iter().map(Arc::new).collect();
-            sr.land(files, meta, listed, diff_mode, expand_mode, wrap, false);
+            sr.land(files, meta, listed, crate::DiffViewOpts { diff_mode, expand_mode, diffs_wrap, narrow_wrap: wrap }, false);
             if keep_multi { restore_multi_file(sr); }
             for (path, text) in texts { sr.diffs.attach_file_text(&path, &text); }
             let _ = sr.load.landed(mode, rev, false);
@@ -317,7 +317,7 @@ pub(super) fn apply_fetched_diffs(host: &mut dyn ReviewHost, fetched: FetchedDif
         return (false, None);
     }
     let review = host.review();
-    let (diff_mode, expand_mode) = review
+    let (diff_mode, expand_mode, diffs_wrap) = review
         .sessions
         .get(&fetched.session_id)
         .filter(|sr| {
@@ -325,8 +325,8 @@ pub(super) fn apply_fetched_diffs(host: &mut dyn ReviewHost, fetched: FetchedDif
                 && (sr.server_base.is_empty() || sr.server_base == fetched.server_base)
         })
         .map_or_else(
-            || (review.effective_diff_mode(&fetched.session_id), review.expand_mode),
-            |sr| (sr.diffs.mode(), sr.diffs.expand_mode()),
+            || (review.effective_diff_mode(&fetched.session_id), review.expand_mode, review.wrap_lines),
+            |sr| (sr.diffs.mode(), sr.diffs.expand_mode(), sr.diffs.wrap()),
         );
     let wrap = host.wrap_lines();
     let prepared = match fetched.changes {
@@ -382,7 +382,7 @@ pub(super) fn apply_fetched_diffs(host: &mut dyn ReviewHost, fetched: FetchedDif
             let keep_multi =
                 is_multi_file(sr) && super::matches_server(sr, &fetched.server_base);
             let existing = cache_key.as_ref().and_then(|k| cache.get(k));
-            let applied = sr.apply_prepared(prepared, (fetched.mode, fetched.revision, no_git, cache_key.is_some(), skip_unchanged_cache), (branch_current, branch_default), (diff_mode, expand_mode, wrap), existing);
+            let applied = sr.apply_prepared(prepared, (fetched.mode, fetched.revision, no_git, cache_key.is_some(), skip_unchanged_cache), (branch_current, branch_default), crate::DiffViewOpts { diff_mode, expand_mode, diffs_wrap, narrow_wrap: wrap }, existing);
             if keep_multi && applied.changed && applied.focus.is_none() {
                 restore_multi_file(sr);
             }
@@ -425,8 +425,8 @@ pub(super) fn set_session_mode_with_scope(host: &mut dyn ReviewHost, sid: &str, 
     let (changed, cleared_fetch) = {
         let review = host.review_mut();
         let changed = {
-            let ReviewPane { sessions, cache, vcs_cache, diff_mode, expand_mode, .. } = review;
-            let (preferred_mode, expand_mode) = (*diff_mode, *expand_mode);
+            let ReviewPane { sessions, cache, vcs_cache, diff_mode, expand_mode, wrap_lines, .. } = review;
+            let (preferred_mode, expand_mode, diffs_wrap) = (*diff_mode, *expand_mode, *wrap_lines);
             let sr = sessions.entry(sid.to_owned()).or_default();
             let rebound = sr.bind_server(&server_base);
             let keep_multi = !rebound && is_multi_file(sr);
@@ -437,7 +437,7 @@ pub(super) fn set_session_mode_with_scope(host: &mut dyn ReviewHost, sid: &str, 
                     let vcs = cached_vcs(vcs_cache, &server_base, &directory);
                     match scope {
                         ReviewFetchScope::Full => {
-                            sr.hydrate_from_cache(cached, vcs, diff_mode, expand_mode, wrap);
+                            sr.hydrate_from_cache(cached, vcs, crate::DiffViewOpts { diff_mode, expand_mode, diffs_wrap, narrow_wrap: wrap });
                             if keep_multi { restore_multi_file(sr); }
                         }
                         ReviewFetchScope::SummaryOnly => sr.hydrate_summary_from_cache(cached, vcs),

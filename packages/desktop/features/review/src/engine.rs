@@ -484,6 +484,12 @@ pub fn set_expand_mode(host: &mut dyn ReviewHost, mode: ExpandMode) {
     }
 }
 
+pub fn set_wrap_lines(host: &mut dyn ReviewHost, wrap: bool) {
+    if host.review().wrap_lines == wrap { return; }
+    host.review_mut().wrap_lines = wrap;
+    stamp_all_sessions(host, |sr| sr.diffs.set_wrap(wrap));
+}
+
 fn spawn_file_text_fetch(
     host: &mut dyn ReviewHost,
     srv: Server,
@@ -759,10 +765,7 @@ pub fn sync_narrow_wrap(host: &mut dyn ReviewHost) {
 }
 
 fn stamp_all_sessions(host: &mut dyn ReviewHost, mut f: impl FnMut(&mut SessionReview)) {
-    for sr in host.review_mut().sessions.values_mut() {
-        f(sr);
-        sr.stamp += 1;
-    }
+    for sr in host.review_mut().sessions.values_mut() { f(sr); sr.stamp += 1; }
 }
 
 fn related_directory(a: &str, b: &str) -> bool {
