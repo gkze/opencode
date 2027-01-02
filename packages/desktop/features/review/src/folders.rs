@@ -307,7 +307,7 @@ pub(crate) fn apply_loaded(
     let wrap = host.wrap_lines();
     {
         let review = host.review_mut();
-        let (preferred_mode, expand_mode) = (review.diff_mode, review.expand_mode);
+        let (preferred_mode, expand_mode, diffs_wrap) = (review.diff_mode, review.expand_mode, review.wrap_lines);
         let Some(sr) = review.sessions.get_mut(sid) else {
             discard_loaded(result);
             return;
@@ -383,7 +383,7 @@ pub(crate) fn apply_loaded(
                         if !discarded.is_empty() {
                             opencode_code_view::prepared::drop_off_ui(discarded);
                         }
-                        sr.append_files(accepted, meta, paths, diff_mode, expand_mode, wrap);
+                        sr.append_files(accepted, meta, paths, crate::DiffViewOpts { diff_mode, expand_mode, diffs_wrap, narrow_wrap: wrap });
                     } else {
                         sr.land_summary(meta, crate::SharedSlice::from(paths));
                         if !rows.files.is_empty() {

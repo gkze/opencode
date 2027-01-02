@@ -35,7 +35,7 @@ pub use engine::{
     apply_reply, ensure_session, ensure_session_summary, execute_job, flush_deferred_pane_widths,
     note_branch_updated, note_event, open_for_session, poll, prefetch_vcs, refresh,
     refresh_on_open, rehydrate_if_reclaimed, request_file_text, request_missing_file_texts,
-    seed_pane_width, set_diff_mode, set_expand_mode, set_mode, set_pane_width, set_session_mode,
+    seed_pane_width, set_diff_mode, set_expand_mode, set_mode, set_pane_width, set_session_mode, set_wrap_lines,
     show, sync_narrow_wrap,
 };
 pub use focus::{Anchor, Located, focus_change, locate};
@@ -284,11 +284,21 @@ pub(crate) struct FetchedFileText {
     pub content: Option<String>,
 }
 
+/// View preferences applied to a session's desktop and narrow diff documents.
+#[derive(Clone, Copy)]
+pub(crate) struct DiffViewOpts {
+    pub(crate) diff_mode: DiffMode,
+    pub(crate) expand_mode: ExpandMode,
+    pub(crate) diffs_wrap: bool,
+    pub(crate) narrow_wrap: bool,
+}
+
 pub struct ReviewPane {
     pub sessions: HashMap<String, SessionReview>,
     pub empty_diffs: DiffDocState,
     pub diff_mode: DiffMode,
     pub expand_mode: ExpandMode,
+    pub wrap_lines: bool,
     pub refresh: Refresh,
     pub revision: u64,
     pub(crate) diff_fetch: AsyncLatest<FetchedDiffs>,
@@ -316,7 +326,7 @@ impl Default for ReviewPane {
         Self {
             sessions: HashMap::new(), empty_diffs: DiffDocState::default(),
             // Desktop's `review.diffStyle` starts split; `FILESYSTEM_DEBOUNCE` runs in `Refresh`.
-            diff_mode: DiffMode::Split, expand_mode: ExpandMode::Collapse, refresh: Refresh::Idle, revision: 1,
+            diff_mode: DiffMode::Split, expand_mode: ExpandMode::Collapse, wrap_lines: false, refresh: Refresh::Idle, revision: 1,
             diff_fetch: AsyncLatest::default(), vcs_fetch: AsyncLatest::default(), file_fetch: AsyncLatest::default(),
             file_fetch_session: None, asked: None, waiting: HashSet::new(), vcs_asked: None,
             vcs_cache: HashMap::new(), cache: HashMap::new(), cache_seq: 0, session_seq: 0,

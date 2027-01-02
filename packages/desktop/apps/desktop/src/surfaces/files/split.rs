@@ -96,6 +96,7 @@ pub(crate) struct DiffViewArgs {
     pub(crate) sid: String,
     pub(crate) mode: DiffMode,
     pub(crate) expand: ExpandMode,
+    pub(crate) wrap: Option<bool>,
     pub(crate) file: Option<String>,
     pub(crate) list: bool,
     pub(crate) title: El,
@@ -108,6 +109,7 @@ pub(crate) struct CustomDiffViewArgs {
     pub(crate) plugin: String,
     pub(crate) mode: Option<DiffMode>,
     pub(crate) expand: Option<ExpandMode>,
+    pub(crate) wrap: Option<bool>,
     pub(crate) file: Option<String>,
 }
 
@@ -144,6 +146,7 @@ pub(crate) struct WorkspaceCodeSplit {
     pending_custom_diffs: PendingCustomDiffStore,
     pending_diff_mode: Option<DiffMode>,
     pending_expand_mode: Option<ExpandMode>,
+    pending_wrap_lines: Option<bool>,
     needs_full_bump: Cell<bool>,
     failure_toast_shown: bool,
     phase: LoadPhase,
@@ -158,6 +161,7 @@ impl Default for WorkspaceCodeSplit {
             pending_custom_diffs: PendingCustomDiffStore::default(),
             pending_diff_mode: None,
             pending_expand_mode: None,
+            pending_wrap_lines: None,
             needs_full_bump: Cell::new(false),
             failure_toast_shown: false,
             phase: LoadPhase::Idle,
@@ -210,7 +214,7 @@ fn eager_module() -> WorkspaceCodeModule {
 #[cfg(not(all(target_arch = "wasm32", rune_wasm_split)))]
 pub(crate) fn init_eager(s: &mut App, waker: Waker) {
     let m = eager_module();
-    (m.init_state)(s, Some(waker), None, None, Vec::new());
+    (m.init_state)(s, Some(waker), None, None, None, Vec::new());
     s.kernel.slots.get_or_default_mut_untracked(&WORKSPACE_CODE_SPLIT).phase = LoadPhase::Initialized;
 }
 
@@ -380,6 +384,7 @@ pub(crate) fn poll(s: &mut App, tx: &mut Tx) -> bool {
                 waker: Option<Waker>,
                 dmode: Option<DiffMode>,
                 emode: Option<ExpandMode>,
+                wlines: Option<bool>,
                 pending_custom: Vec<PendingCustomDiff>,
                 full_bump: bool,
                 actions: Vec<PendingWorkspaceAction>,
@@ -411,6 +416,7 @@ pub(crate) fn poll(s: &mut App, tx: &mut Tx) -> bool {
                     waker: if became_ready { st.waker.clone() } else { None },
                     dmode: st.pending_diff_mode.take(),
                     emode: st.pending_expand_mode.take(),
+                    wlines: st.pending_wrap_lines.take(),
                     pending_custom,
                     full_bump: st.needs_full_bump.replace(false),
                     actions: st.pending.drain(..).collect(),
@@ -445,9 +451,9 @@ pub(crate) fn poll(s: &mut App, tx: &mut Tx) -> bool {
                 if full_bump { crate::plugin_host::bump(); } else { crate::plugin_host::bump_scope(crate::plugin_host::SurfaceScope::Panels); }
                 true
             }
-            Outcome::Ready { became_ready, module: m, waker, dmode, emode, pending_custom, full_bump, actions } => {
+            Outcome::Ready { became_ready, module: m, waker, dmode, emode, wlines, pending_custom, full_bump, actions } => {
                 if became_ready {
-                    (m.init_state)(s, waker, dmode, emode, pending_custom);
+                    (m.init_state)(s, waker, dmode, emode, wlines, pending_custom);
                     if full_bump { crate::plugin_host::bump(); } else { crate::plugin_host::bump_scope(crate::plugin_host::SurfaceScope::Panels); }
                 } else if !pending_custom.is_empty() {
                     for item in pending_custom {
@@ -529,6 +535,11 @@ pub(crate) fn set_review_diff_mode(s: &mut App, mode: DiffMode) {
 pub(crate) fn set_review_expand_mode(s: &mut App, mode: ExpandMode) {
     if let Some(m) = ready_module(s) { (m.set_review_expand_mode)(s, mode); return; }
     s.kernel.slots.get_or_default_mut_untracked(&WORKSPACE_CODE_SPLIT).pending_expand_mode = Some(mode);
+}
+
+pub(crate) fn set_review_wrap_lines(s: &mut App, wrap: bool) {
+    if let Some(m) = ready_module(s) { (m.set_review_wrap_lines)(s, wrap); return; }
+    s.kernel.slots.get_or_default_mut_untracked(&WORKSPACE_CODE_SPLIT).pending_wrap_lines = Some(wrap);
 }
 
 /// Pure inline-code path check (matching `code_paths::candidates`) so live replies containing

@@ -3292,6 +3292,7 @@ Also takes every field of [`UiLayoutProps`](#uilayoutprops).
 | `diff` | `DiffDocument` | The changes, from `Diff.Open`. |
 | `mode` | `DiffMode` | Split or unified. |
 | `expand` | `boolean \| undefined` | Shows unchanged lines in full. |
+| `wrap` | `boolean \| undefined` | Wraps long lines instead of scrolling horizontally. |
 | `file` | `string \| undefined` | Shows only this file's changes, under its header. |
 | `revealLine` | `number \| undefined` | Scrolls to this line of the new side, from 1, once it shows. |
 | `list` | `boolean \| undefined` | Every file as a row that opens to its unified diff, under a header with the totals and Expand all: the narrow Changes view. Its children sit at the header's start. |

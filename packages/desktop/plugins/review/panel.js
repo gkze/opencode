@@ -512,15 +512,16 @@ function toolbar(env, view, sid, doc, order, active, opened, treeVer, side, main
     const index = active != null ? order.indexOf(active) : -1;
     const expandMode = env.expand.Get().expandMode;
     const diffStyle = env.style.Get().diffStyle;
+    const wrapLines = Boolean(env.wrap.Get().wrap);
     const themeKey = `${env.Theme.Current().id}:${String(view.dark)}`;
     const look = `${env.I18n.Locale().id}:${themeKey}`;
     // Single-row layout minimums inside the main pane (pt):
     //   pad: opened 8+12=20, shut 46+12=58 (46 clears the pinned sidebar toggle)
     //   gaps: 2*8=16 (flanking spacer) | arrows: 2*36=72
-    //   segments: 2*80=160 (two 2x40 segmented controls) + 12 gap = 172; +48 Open in (28+20) + 12 = 232
+    //   segments: 2*80=160 (two 2x40 segmented controls) + 28 wrap toggle + 2*12 gaps = 212; +48 Open in (28+20) + 12 = 272
     //   meta (shut): 220 (~118 title+chevron + 50 counts + 28 counter + 2*8 gaps + 8 pr)
-    // Totals: 340 pt open / 598 pt shut with Open in; 280 pt open / 538 pt shut without.
-    const minSingleRowW = (opened ? 20 : 58) + 16 + 72 + (active ? 232 : 172) + (opened ? 0 : 220);
+    // Totals: 380 pt open / 638 pt shut with Open in; 320 pt open / 578 pt shut without.
+    const minSingleRowW = (opened ? 20 : 58) + 16 + 72 + (active ? 272 : 212) + (opened ? 0 : 220);
     const stacked = mainWidth > 0 && mainWidth < minSingleRowW;
     let shutMeta = "";
     if (!opened) {
@@ -529,7 +530,7 @@ function toolbar(env, view, sid, doc, order, active, opened, treeVer, side, main
     }
     return view.Memo(
         "review-toolbar-slot",
-        `${sid}:${active || ""}:${order.length}:${index}:${treeVer}:${String(opened)}:${side}:${String(stacked)}:${expandMode}:${diffStyle}:${shutMeta}:${look}`,
+        `${sid}:${active || ""}:${order.length}:${index}:${treeVer}:${String(opened)}:${side}:${String(stacked)}:${expandMode}:${diffStyle}:${String(wrapLines)}:${shutMeta}:${look}`,
         () => {
             const start = [];
             let metaRow = null;
@@ -596,6 +597,30 @@ function toolbar(env, view, sid, doc, order, active, opened, treeVer, side, main
             if (active) {
                 segments.push(ui.openInButton({ key: "review-open-in", path: active, shrink: false }));
             }
+            const wrapLabel = env.I18n.T(wrapLines ? "ui.message.unwrapLines" : "ui.message.wrapLines");
+            const wrapProps = {
+                key: "review-wrap-toggle",
+                w: 28,
+                h: 28,
+                radius: 6,
+                center: true,
+                shrink: false,
+                role: "button",
+                label: wrapLabel,
+                help: wrapLabel,
+                hover: wrapLines ? "surface-selected" : "surface-hover",
+                press: "surface-press",
+                hoverTransition: "instant",
+                onPress: () => {
+                    env.wrap.Set({ wrap: !wrapLines });
+                },
+            };
+            if (wrapLines) {
+                wrapProps.fill = "surface-selected";
+            }
+            segments.push(
+                ui.row(wrapProps, [ui.icon("text-wrap", { size: 16, color: wrapLines ? "icon-base" : "icon-weak" })])
+            );
             segments.push(
                 ui.segmented({
                     key: "review-expand-seg",
@@ -752,6 +777,7 @@ panel.wide = function (env, view, props) {
             diff: doc,
             mode: env.style.Get().diffStyle,
             expand: env.expand.Get().expandMode === "expand",
+            wrap: Boolean(env.wrap.Get().wrap),
             grow: 1,
         };
         if (active != null) {

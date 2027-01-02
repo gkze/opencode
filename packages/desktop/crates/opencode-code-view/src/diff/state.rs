@@ -227,6 +227,7 @@ impl DiffDocState {
         if !self.find_open() { self.find.clear_slab(); } else if state_ops::only(&self.state) != prev || attached { self.refind_impl(); }
     }
 
+    pub fn wrap(&self) -> bool { self.state.wrap() }
     pub fn set_wrap(&mut self, wrap: bool) { if self.state.wrap() != wrap { self.heights.clear(); self.state.set_wrap(wrap); } }
 
     pub fn set_mode(&mut self, mode: DiffMode) {
